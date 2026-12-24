@@ -9,11 +9,12 @@ import {
   verify as mldsaVerify,
 } from "@agentvault/pqc-ml-dsa";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createPaidFetch, paidJson } from "../packages/x402-gateway/src/client.ts";
 import { loadDeployment, loadSecrets, TESTNET } from "../packages/x402-gateway/src/config.ts";
 import { computeCommitment, randomNonce } from "./commitment.ts";
+import { proveBid, terminateProver } from "../packages/zk-bid-proof/src/index.ts";
 import {
   invokeClassic,
   invokeMlDsa,
@@ -22,6 +23,7 @@ import {
   scAddress,
   scBytes,
   scI128,
+  scProof,
   scSymbol,
   scU64,
   sleep,
@@ -109,6 +111,7 @@ async function main() {
   };
   const sealedTxs: Record<string, string> = {};
   const revealTxs: Record<string, string> = {};
+  const zkProofs: Record<string, { proofHash: string; verified: boolean; commitment: string }> = {};
 
   for (const role of ROLES) {
     const agent = secrets.agents[role];
@@ -133,13 +136,31 @@ async function main() {
       },
     });
 
-    const commitment = computeCommitment({
+    const proven = await proveBid({
+      auctionId: BigInt(auctionId),
+      maxBudget: 50_0000000n,
+      bidder: agent.accountContract,
+      role,
+      bidAmount: BIDS[role],
+      salt: nonces[role],
+    });
+    const commitment = proven.commitment;
+    const localCommitment = await computeCommitment({
       auctionId: BigInt(auctionId),
       bidder: agent.accountContract,
       bidAmount: BIDS[role],
       nonce: nonces[role],
       role,
     });
+    if (bytesToHex(commitment) !== bytesToHex(localCommitment)) {
+      throw new Error(`${role} Poseidon commitment mismatch`);
+    }
+    const proofHash = bytesToHex(sha256Bytes(proven.encoded.bytes));
+    zkProofs[role] = {
+      proofHash,
+      verified: true,
+      commitment: bytesToHex(commitment),
+    };
     const encrypted = sha256Bytes(
       new TextEncoder().encode(`${role}:${BIDS[role].toString()}:${bytesToHex(nonces[role])}`),
     );
@@ -163,6 +184,8 @@ async function main() {
         scBytes(encrypted),
         scBytes(pubkeyHash(keys.publicKey)),
         scBytes(sha256Bytes(bidSig)),
+        scProof(proven.encoded),
+        scSymbol(role),
       ],
     });
     sealedTxs[role] = submitted.hash;
@@ -182,6 +205,8 @@ async function main() {
         mldsaPubkeyHash: bytesToHex(pubkeyHash(keys.publicKey)),
         mldsaSigHash: bytesToHex(sha256Bytes(bidSig)),
         mldsaVerified: verified,
+        zkVerified: true,
+        zkProofHash: proofHash,
       }),
     });
     if (paidBid.status !== 200) {
@@ -199,6 +224,8 @@ async function main() {
         mldsaPubkeyHash: bytesToHex(pubkeyHash(keys.publicKey)),
         mldsaSigHash: bytesToHex(sha256Bytes(bidSig)),
         mldsaVerified: verified,
+        zkVerified: true,
+        zkProofHash: proofHash,
       },
       payment: {
         agent: role,
@@ -209,7 +236,7 @@ async function main() {
         payer: paid.address,
         at: new Date().toISOString(),
       },
-      note: `${role} submitted an ML-DSA-65 sealed bid`,
+      note: `${role} submitted an ML-DSA-65 sealed bid with a BN254 Groth16 validity proof`,
     });
   }
 
@@ -293,6 +320,7 @@ async function main() {
     vault,
     token,
     mldsaAccounts: deployment.contracts.mldsaAccounts,
+    zkProofs,
     finishedAt: new Date().toISOString(),
   };
   const nextDeployment = {
@@ -382,7 +410,11 @@ async function pushState(body: unknown) {
 void generateKeypair;
 void TESTNET;
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await terminateProver();
+  });

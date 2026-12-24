@@ -22,4 +22,7 @@ dist/
 
 # Build artifacts
 *.wasm
+!circuits/bid-validity/artifacts/*.wasm
+!packages/zk-bid-proof/artifacts/*.wasm
 **/test_snapshots/
+circuits/bid-validity/build/

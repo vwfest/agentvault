@@ -1,11 +1,10 @@
 //! AgentVault sealed-bid auction.
 //!
 //! A poster escrows `max_budget` of a SEP-41 token (USDC SAC or the demo
-//! mintable test USDC). Agents submit hash commitments plus an encrypted
-//! payload, then reveal `(bid_amount, nonce, role)`. After the reveal window
-//! the lowest valid bid wins: the winner is paid `winning_bid` and the poster
-//! is refunded `max_budget - winning_bid`. If nobody reveals, the poster is
-//! refunded in full.
+//! mintable test USDC). Agents submit a Poseidon commitment plus a BN254
+//! Groth16 proof that `0 < bid_amount <= max_budget` and that the commitment
+//! binds `(auction_id, bidder_hash, bid_amount, salt)`. After the commit
+//! window they reveal `(bid_amount, nonce, role)`. The lowest valid bid wins.
 //!
 //! `submit_sealed_bid` and `reveal_bid` call `bidder.require_auth()`, so a
 //! bidder may be a classic `G...` account or a custom contract account such as
@@ -13,15 +12,24 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
-    xdr::ToXdr, Address, Bytes, BytesN, Env, Symbol, Vec,
+    contract, contracterror, contractevent, contractimpl, contracttype, crypto::bn254::Bn254Fr,
+    panic_with_error, token, xdr::ToXdr, Address, Bytes, BytesN, Env, Symbol, Vec, U256,
 };
+use soroban_poseidon::poseidon_hash;
+
+mod groth16;
+mod vk;
+
+pub use groth16::Groth16Proof;
+
+use groth16::{canonical_fr, embedded_vk, fr_from_u64, verify_groth16, Groth16Vk};
 
 const DAY_IN_LEDGERS: u32 = 17280;
 const INSTANCE_BUMP: u32 = 30 * DAY_IN_LEDGERS;
 const INSTANCE_THRESHOLD: u32 = INSTANCE_BUMP - DAY_IN_LEDGERS;
 const PERSIST_BUMP: u32 = 60 * DAY_IN_LEDGERS;
 const PERSIST_THRESHOLD: u32 = PERSIST_BUMP - DAY_IN_LEDGERS;
+const U64_MAX_I128: i128 = u64::MAX as i128;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -42,6 +50,11 @@ pub enum Error {
     AuctionNotOpen = 13,
     AlreadySettled = 14,
     EmptyCommitment = 15,
+    InvalidProof = 16,
+    InvalidPublicInput = 17,
+    VkAlreadySet = 18,
+    VkNotInitialized = 19,
+    InvalidSalt = 20,
 }
 
 #[contracttype]
@@ -92,6 +105,7 @@ enum DataKey {
     Auction(u64),
     Bid(u64, Address),
     Bidders(u64),
+    VerifyingKey,
 }
 
 #[contractevent]
@@ -152,6 +166,27 @@ pub struct AgentVault;
 
 #[contractimpl]
 impl AgentVault {
+    /// Store the Groth16 verifying key. Existing tests call `register` with no
+    /// constructor args, so the embedded circuit VK is installed here.
+    pub fn __constructor(env: Env) {
+        env.storage()
+            .instance()
+            .set(&DataKey::VerifyingKey, &embedded_vk(&env));
+    }
+
+    /// Admin-once VK initializer for deployments that prefer an explicit call.
+    /// No-ops with `VkAlreadySet` if the constructor already stored a key.
+    pub fn set_vk(env: Env, vk: Groth16Vk) {
+        if env.storage().instance().has(&DataKey::VerifyingKey) {
+            panic_with_error!(&env, Error::VkAlreadySet);
+        }
+        env.storage().instance().set(&DataKey::VerifyingKey, &vk);
+    }
+
+    pub fn get_vk(env: Env) -> Groth16Vk {
+        load_vk(&env)
+    }
+
     /// Create an auction and escrow `max_budget` of `token` from `poster`.
     /// Deadlines are ledger timestamps (seconds). Returns the new auction id.
     pub fn create_auction(
@@ -164,7 +199,7 @@ impl AgentVault {
         metadata_hash: BytesN<32>,
     ) -> u64 {
         poster.require_auth();
-        if max_budget <= 0 {
+        if max_budget <= 0 || max_budget > U64_MAX_I128 {
             panic_with_error!(&env, Error::InvalidBudget);
         }
         let now = env.ledger().timestamp();
@@ -219,8 +254,32 @@ impl AgentVault {
         id
     }
 
-    /// Store a sealed bid. Compatible with custom ML-DSA-65 contract accounts
-    /// because authorization is `bidder.require_auth()`.
+    /// Verify a bid-validity Groth16 proof against the stored verifying key.
+    /// Public inputs are `[commitment, auction_id, max_budget, bidder_hash]`.
+    pub fn verify_bid_proof(
+        env: Env,
+        proof: Groth16Proof,
+        commitment: BytesN<32>,
+        auction_id: u64,
+        max_budget: i128,
+        bidder_hash: BytesN<32>,
+    ) -> bool {
+        match verify_sealed_proof(
+            &env,
+            &proof,
+            &commitment,
+            auction_id,
+            max_budget,
+            &bidder_hash,
+        ) {
+            Ok(()) => true,
+            Err(_) => false,
+        }
+    }
+
+    /// Store a sealed bid after verifying the Groth16 bid-validity proof.
+    /// Compatible with custom ML-DSA-65 contract accounts because
+    /// authorization is `bidder.require_auth()`.
     pub fn submit_sealed_bid(
         env: Env,
         auction_id: u64,
@@ -229,6 +288,8 @@ impl AgentVault {
         encrypted_bid: Bytes,
         mldsa_pubkey_hash: BytesN<32>,
         mldsa_sig_hash: BytesN<32>,
+        proof: Groth16Proof,
+        role: Symbol,
     ) {
         bidder.require_auth();
         let mut auction = load_auction(&env, auction_id);
@@ -243,6 +304,18 @@ impl AgentVault {
         let bid_key = DataKey::Bid(auction_id, bidder.clone());
         if env.storage().persistent().has(&bid_key) {
             panic_with_error!(&env, Error::AlreadyBid);
+        }
+
+        let binding = bidder_hash(&env, &bidder, &role);
+        if let Err(err) = verify_sealed_proof(
+            &env,
+            &proof,
+            &bid_commitment,
+            auction_id,
+            auction.max_budget,
+            &binding,
+        ) {
+            panic_with_error!(&env, err);
         }
 
         let bid = SealedBid {
@@ -286,7 +359,7 @@ impl AgentVault {
     }
 
     /// Reveal a previously committed bid. Allowed once the commit window has
-    /// closed and before `reveal_deadline`.
+    /// closed and before `reveal_deadline`. Recomputes the Poseidon commitment.
     pub fn reveal_bid(
         env: Env,
         auction_id: u64,
@@ -460,7 +533,8 @@ impl AgentVault {
             .unwrap_or(1)
     }
 
-    /// Canonical commitment: sha256(auction_id || bidder || bid_amount || nonce || role).
+    /// Canonical commitment: Poseidon(auction_id, bidder_hash, bid_amount, salt).
+    /// `nonce` is a 32-byte encoding of a 31-byte salt (leading zero byte).
     pub fn compute_commitment(
         env: Env,
         auction_id: u64,
@@ -471,6 +545,10 @@ impl AgentVault {
     ) -> BytesN<32> {
         compute_commitment(&env, auction_id, &bidder, bid_amount, &nonce, &role)
     }
+
+    pub fn compute_bidder_hash(env: Env, bidder: Address, role: Symbol) -> BytesN<32> {
+        bidder_hash(&env, &bidder, &role)
+    }
 }
 
 fn load_auction(env: &Env, auction_id: u64) -> Auction {
@@ -478,6 +556,13 @@ fn load_auction(env: &Env, auction_id: u64) -> Auction {
         .persistent()
         .get(&DataKey::Auction(auction_id))
         .unwrap_or_else(|| panic_with_error!(env, Error::AuctionNotFound))
+}
+
+fn load_vk(env: &Env) -> Groth16Vk {
+    env.storage()
+        .instance()
+        .get(&DataKey::VerifyingKey)
+        .unwrap_or_else(|| panic_with_error!(env, Error::VkNotInitialized))
 }
 
 fn require_open(env: &Env, auction: &Auction) {
@@ -506,6 +591,52 @@ fn is_zero_hash(hash: &BytesN<32>) -> bool {
     hash.to_array() == [0u8; 32]
 }
 
+fn verify_sealed_proof(
+    env: &Env,
+    proof: &Groth16Proof,
+    commitment: &BytesN<32>,
+    auction_id: u64,
+    max_budget: i128,
+    binding: &BytesN<32>,
+) -> Result<(), Error> {
+    if max_budget <= 0 || max_budget > U64_MAX_I128 {
+        return Err(Error::InvalidBudget);
+    }
+    let _ = canonical_fr(env, commitment)?;
+    let _ = canonical_fr(env, binding)?;
+
+    let mut public_inputs = Vec::new(env);
+    public_inputs.push_back(commitment.clone());
+    public_inputs.push_back(fr_from_u64(env, auction_id));
+    public_inputs.push_back(fr_from_u64(env, max_budget as u64));
+    public_inputs.push_back(binding.clone());
+
+    verify_groth16(env, &load_vk(env), proof, &public_inputs)
+}
+
+/// First 31 bytes of SHA-256(xdr(bidder) || xdr(role)), as a 32-byte field element.
+fn bidder_hash(env: &Env, bidder: &Address, role: &Symbol) -> BytesN<32> {
+    let mut preimage = Bytes::new(env);
+    preimage.append(&bidder.clone().to_xdr(env));
+    preimage.append(&role.clone().to_xdr(env));
+    let digest: BytesN<32> = env.crypto().sha256(&preimage).into();
+    let mut out = [0u8; 32];
+    out[1..].copy_from_slice(&digest.to_array()[..31]);
+    BytesN::from_array(env, &out)
+}
+
+fn salt_field(env: &Env, nonce: &BytesN<32>) -> U256 {
+    let bytes = nonce.to_array();
+    if bytes[0] != 0 {
+        panic_with_error!(env, Error::InvalidSalt);
+    }
+    U256::from_be_bytes(env, &Bytes::from(nonce.clone()))
+}
+
+fn u64_field(env: &Env, value: u64) -> U256 {
+    U256::from_be_bytes(env, &Bytes::from(fr_from_u64(env, value)))
+}
+
 fn compute_commitment(
     env: &Env,
     auction_id: u64,
@@ -514,13 +645,19 @@ fn compute_commitment(
     nonce: &BytesN<32>,
     role: &Symbol,
 ) -> BytesN<32> {
-    let mut preimage = Bytes::new(env);
-    preimage.extend_from_array(&auction_id.to_be_bytes());
-    preimage.append(&bidder.clone().to_xdr(env));
-    preimage.extend_from_array(&bid_amount.to_be_bytes());
-    preimage.append(&Bytes::from(nonce.clone()));
-    preimage.append(&role.clone().to_xdr(env));
-    env.crypto().sha256(&preimage).into()
+    if bid_amount <= 0 || bid_amount > U64_MAX_I128 {
+        panic_with_error!(env, Error::InvalidBidAmount);
+    }
+    let binding = bidder_hash(env, bidder, role);
+    let mut inputs = Vec::new(env);
+    inputs.push_back(u64_field(env, auction_id));
+    inputs.push_back(U256::from_be_bytes(env, &Bytes::from(binding)));
+    inputs.push_back(u64_field(env, bid_amount as u64));
+    inputs.push_back(salt_field(env, nonce));
+    let hash = poseidon_hash::<5, Bn254Fr>(env, &inputs);
+    hash.to_be_bytes()
+        .try_into()
+        .unwrap_or_else(|_| panic_with_error!(env, Error::InvalidPublicInput))
 }
 
 mod test;

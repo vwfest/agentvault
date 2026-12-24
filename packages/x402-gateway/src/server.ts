@@ -143,6 +143,8 @@ export function createApp() {
         mldsaPubkeyHash: req.body?.mldsaPubkeyHash,
         mldsaSigHash: req.body?.mldsaSigHash,
         mldsaVerified: Boolean(req.body?.mldsaVerified),
+        zkVerified: Boolean(req.body?.zkVerified),
+        zkProofHash: req.body?.zkProofHash,
         bidder: req.body?.bidder,
       });
     }
