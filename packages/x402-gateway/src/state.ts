@@ -20,6 +20,8 @@ export type BidView = {
   mldsaPubkeyHash?: string;
   mldsaSigHash?: string;
   mldsaVerified: boolean;
+  zkVerified?: boolean;
+  zkProofHash?: string;
   bidAmount?: string;
   role?: string;
 };

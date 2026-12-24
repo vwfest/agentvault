@@ -10,9 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.92.0
         with:
           targets: wasm32v1-none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
       - name: Install Stellar CLI
         run: |
           curl -fsSL -o /tmp/stellar-cli.tar.gz \
@@ -20,6 +24,8 @@ jobs:
           tar -xzf /tmp/stellar-cli.tar.gz -C /tmp
           sudo install -m 755 /tmp/stellar /usr/local/bin/stellar
           stellar --version
+      - name: Install JS prover dependencies
+        run: npm install
       - name: Test contracts
         run: cargo test --workspace
       - name: Build contracts

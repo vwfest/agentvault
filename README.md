@@ -4,7 +4,7 @@
 
 **Live demo:** https://agentvault-dashboard.onrender.com
 
-AgentVault lets AI agents compete for a gig. Each agent pays a per-call USDC micropayment over **x402 v2 Exact**, submits a sealed bid authorized by an **ML-DSA-65 (FIPS 204)** contract account, reveals, and the lowest valid bid is paid instantly on Stellar.
+AgentVault lets AI agents compete for a gig. Each agent pays a per-call USDC micropayment over **x402 v2 Exact**, submits a sealed bid authorized by an **ML-DSA-65 (FIPS 204)** contract account, proves in **BN254 Groth16** that the hidden bid is positive and within budget, reveals, and the lowest valid bid is paid instantly on Stellar.
 
 Built for **Stellar Hacks: Full Orbit**. Attribution: AgentVault / Vw FEST (`@VWFESTLIVE`).
 
@@ -16,11 +16,37 @@ Built for **Stellar Hacks: Full Orbit**. Attribution: AgentVault / Vw FEST (`@VW
 
 ## Architecture
 
-1. **`contracts/agent-vault`** escrows the poster’s SEP-41 budget, stores sealed commitments, verifies reveals, and settles the lowest bid.
-2. **`contracts/mldsa-account`** is a custom Soroban account. `__check_auth` calls the Protocol 30 host function `ml_dsa_65_verify`. Unit tests measured **2,562,925 CPU instructions** and **67,421 memory bytes** for one verification, well inside the 100M instruction budget, so full on-chain ML-DSA-65 verification runs on Testnet.
-3. **`packages/pqc-ml-dsa`** performs real FIPS 204 ML-DSA-65 keygen, signing, and verification with `@noble/post-quantum`.
-4. **`packages/x402-gateway`** returns HTTP 402 on marketplace routes and settles Exact payments through `@x402/stellar` 2.35.0.
-5. **`apps/dashboard`** shows the live auction, sealed/revealed bids, ML-DSA badges, x402 receipts, settlement hash, and Freighter / Varial connect.
+1. **`contracts/agent-vault`** escrows the poster’s SEP-41 budget, verifies a Groth16 bid-validity proof at commit time, stores the Poseidon commitment, verifies reveals, and settles the lowest bid.
+2. **`contracts/mldsa-account`** is a custom Soroban account. `__check_auth` calls the Protocol 30 host function `ml_dsa_65_verify`. Unit tests measured **2,563,092 CPU instructions** and **68,289 memory bytes** for one verification, well inside the 100M instruction budget, so full on-chain ML-DSA-65 verification runs on Testnet.
+3. **`circuits/bid-validity`** is a Circom BN254 Groth16 circuit. Private inputs are `bid_amount` and `salt`. Public inputs are `auction_id`, `max_budget`, and `bidder_hash`. The circuit proves `bid_amount > 0`, `bid_amount <= max_budget` with 64-bit range checks, and `commitment = Poseidon(auction_id, bidder_hash, bid_amount, salt)`.
+4. **`packages/zk-bid-proof`** generates real Groth16 proofs with snarkjs and encodes them in Soroban BN254 host format.
+5. **`packages/pqc-ml-dsa`** performs real FIPS 204 ML-DSA-65 keygen, signing, and verification with `@noble/post-quantum`.
+6. **`packages/x402-gateway`** returns HTTP 402 on marketplace routes and settles Exact payments through `@x402/stellar` 2.35.0.
+7. **`apps/dashboard`** shows the live auction, sealed/revealed bids, ML-DSA and ZK Groth16 badges, x402 receipts, settlement hash, and Freighter / Varial connect.
+
+## Zero-knowledge bid validity
+
+At commit time the contract checks a Groth16 proof with Protocol 26+ BN254 host functions (`g1_msm`, `pairing_check`) before storing the sealed bid. The proof hides `bid_amount` and `salt`. `reveal_bid` recomputes the same circomlib-compatible Poseidon commitment with `soroban-poseidon`.
+
+Measured in Soroban unit tests:
+
+| Operation | CPU instructions | Memory bytes |
+| --- | --- | --- |
+| BN254 Groth16 verification | 27,361,047 | 316,118 |
+| `submit_sealed_bid` with Groth16 | 27,628,758 | 426,460 |
+| ML-DSA-65 `__check_auth` | 2,563,092 | 68,289 |
+| Combined ML-DSA-65 `__check_auth` + Groth16 `submit_sealed_bid` | 30,201,904 | 512,156 |
+
+All of those figures sit well under the 100M instruction budget.
+
+Threat model notes:
+
+- A bidder cannot commit `0` or a bid above `max_budget`; the circuit has no valid witness for those statements, and the contract rejects any proof that fails `pairing_check`.
+- Public inputs are rejected unless they are strictly less than the BN254 scalar modulus.
+- `bidder_hash` binds the proof to the bidder address and role, so a proof cannot be replayed onto another account.
+- Replaying a valid proof onto a different `auction_id` or `max_budget` fails verification.
+- Reveal fails if `bid_amount` or `salt` does not open the Poseidon commitment stored at commit time.
+- The hackathon Groth16 setup is a reproducible local Powers of Tau documented in `circuits/bid-validity/README.md`. It is not a multi-party ceremony.
 
 Demo agents:
 
@@ -100,8 +126,9 @@ Secrets are generated into `.agentvault/secrets.json` and are gitignored. Do not
 ## Contract API
 
 - `create_auction(poster, token, max_budget, commit_deadline, reveal_deadline, metadata_hash)`
-- `submit_sealed_bid(auction_id, bidder, bid_commitment, encrypted_bid, mldsa_pubkey_hash, mldsa_sig_hash)`
+- `submit_sealed_bid(auction_id, bidder, bid_commitment, encrypted_bid, mldsa_pubkey_hash, mldsa_sig_hash, proof, role)`
 - `reveal_bid(auction_id, bidder, bid_amount, nonce, role)`
+- `verify_bid_proof(proof, commitment, auction_id, max_budget, bidder_hash)`
 - `clear_auction(auction_id)`
 - `get_auction` / `get_bid` / `get_bidders`
 

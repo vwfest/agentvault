@@ -174,6 +174,23 @@ export function scBytes(bytes: Uint8Array): xdr.ScVal {
   return xdr.ScVal.scvBytes(Buffer.from(bytes));
 }
 
+export function scProof(proof: { a: Uint8Array; b: Uint8Array; c: Uint8Array }): xdr.ScVal {
+  return xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({
+      key: nativeToScVal("a", { type: "symbol" }),
+      val: scBytes(proof.a),
+    }),
+    new xdr.ScMapEntry({
+      key: nativeToScVal("b", { type: "symbol" }),
+      val: scBytes(proof.b),
+    }),
+    new xdr.ScMapEntry({
+      key: nativeToScVal("c", { type: "symbol" }),
+      val: scBytes(proof.c),
+    }),
+  ]);
+}
+
 export function scSymbol(value: string): xdr.ScVal {
   return nativeToScVal(value, { type: "symbol" });
 }

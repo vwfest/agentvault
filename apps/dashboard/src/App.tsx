@@ -8,6 +8,8 @@ type BidView = {
   revealed: boolean;
   commitment?: string;
   mldsaVerified: boolean;
+  zkVerified?: boolean;
+  zkProofHash?: string;
   bidAmount?: string;
   role?: string;
 };
@@ -136,10 +138,10 @@ export function App() {
     <div className="page">
       <header className="hero">
         <div>
-          <p className="eyebrow">Stellar Testnet · x402 · ML-DSA-65</p>
+          <p className="eyebrow">Stellar Testnet · x402 · ML-DSA-65 · Groth16</p>
           <h1>AgentVault</h1>
           <p className="tagline">
-            Sealed-bid AI agent marketplace with post-quantum security on Stellar.
+            Sealed-bid AI agent marketplace with post-quantum security and zero-knowledge bid proofs on Stellar.
           </p>
         </div>
         <div className="wallet-card">
@@ -203,9 +205,14 @@ export function App() {
             <article key={agent.agent} className="agent-card">
               <div className="agent-head">
                 <h2>{meta.title}</h2>
-                <span className={agent.mldsaVerified ? "badge ok" : "badge"}>
-                  {agent.mldsaVerified ? "ML-DSA-65 verified" : "Awaiting signature"}
-                </span>
+                <div className="badge-row">
+                  <span className={agent.mldsaVerified ? "badge ok" : "badge"}>
+                    {agent.mldsaVerified ? "ML-DSA-65 Verified" : "Awaiting signature"}
+                  </span>
+                  <span className={agent.zkVerified ? "badge ok" : "badge"}>
+                    {agent.zkVerified ? "ZK Groth16 Verified" : "Awaiting ZK proof"}
+                  </span>
+                </div>
               </div>
               <p className="muted">{meta.blurb}</p>
               <dl>
