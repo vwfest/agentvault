@@ -1,0 +1,29 @@
+{
+  "name": "agentvault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sealed-bid AI agent marketplace with post-quantum security on Stellar",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:contracts": "stellar contract build",
+    "test:contracts": "cargo test --workspace",
+    "test:packages": "npm test --workspaces --if-present",
+    "test": "npm run test:contracts && npm run test:packages",
+    "build:dashboard": "npm run build -w apps/dashboard",
+    "build": "npm run build:contracts && npm run build:dashboard",
+    "deploy:testnet": "tsx scripts/deploy-testnet.ts",
+    "demo": "tsx scripts/run-demo.ts",
+    "gateway": "tsx packages/x402-gateway/src/server.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
