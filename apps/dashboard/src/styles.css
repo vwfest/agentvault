@@ -141,3 +141,17 @@ code, a { color: var(--amber-2); word-break: break-all; }
   .agents, .status-row, .receipts li { grid-template-columns: 1fr; }
   h1 { font-size: 42px; }
 }
+
+.snapshot-note {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.receipts li a { grid-column: 2 / -1; font-size: 0.85rem; }
+@media (max-width: 640px) {
+  .receipts li a { grid-column: auto; }
+}

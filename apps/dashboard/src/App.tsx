@@ -29,6 +29,7 @@ type PublicState = {
   agents: BidView[];
   payments: PaymentReceipt[];
   notes: string[];
+  staticSnapshot?: boolean;
   deployment?: {
     contracts?: {
       agentVault?: string;
@@ -40,6 +41,31 @@ type PublicState = {
     auctionId?: number;
   };
 };
+
+
+/**
+ * Reads live state from the local x402 gateway when it is running. On a static
+ * host (no gateway), falls back to the recorded Stellar Testnet demo snapshot
+ * bundled at demo-state.json, so the dashboard still shows Auction #2.
+ */
+async function loadPublicState(): Promise<PublicState | null> {
+  try {
+    const response = await fetch("/api/public/state", { headers: { accept: "application/json" } });
+    const type = response.headers.get("content-type") ?? "";
+    if (response.ok && type.includes("application/json")) {
+      return (await response.json()) as PublicState;
+    }
+  } catch {
+    // Gateway not reachable; use the recorded snapshot.
+  }
+  try {
+    const snapshot = await fetch("./demo-state.json", { cache: "no-cache" });
+    if (!snapshot.ok) return null;
+    return (await snapshot.json()) as PublicState;
+  } catch {
+    return null;
+  }
+}
 
 const AGENT_META: Record<string, { title: string; blurb: string }> = {
   designer: { title: "Designer", blurb: "Brand system, layout, visual direction" },
@@ -58,10 +84,8 @@ export function App() {
     let cancelled = false;
     const load = async () => {
       try {
-        const response = await fetch("/api/public/state");
-        if (!response.ok) return;
-        const body = (await response.json()) as PublicState;
-        if (!cancelled) setState(body);
+        const body = await loadPublicState();
+        if (body && !cancelled) setState(body);
       } catch {
         // Gateway may still be starting.
       }
@@ -146,6 +170,13 @@ export function App() {
         </div>
       </header>
 
+      {state?.staticSnapshot && (
+        <p className="snapshot-note">
+          Showing the recorded live demo on Stellar Testnet (Auction #2, settled{" "}
+          {new Date("2026-12-24T02:19:35Z").toLocaleString()}). Every contract and transaction below links to Stellar Expert.
+        </p>
+      )}
+
       <section className="status-row">
         <article>
           <span>Phase</span>
@@ -215,6 +246,11 @@ export function App() {
                   <span>{payment.route}</span>
                   <span>{formatAmount(payment.amount)}</span>
                   <span className="muted">{new Date(payment.at).toLocaleTimeString()}</span>
+                  {payment.txHash && (
+                    <a href={txExplorer(payment.txHash)} target="_blank" rel="noreferrer">
+                      {short(payment.txHash)}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -254,7 +290,21 @@ export function App() {
               )}
             </li>
             <li>Official Testnet USDC SAC {short(state?.deployment?.officialUsdcSac ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA")}</li>
+            {contracts?.mldsaAccounts &&
+              Object.entries(contracts.mldsaAccounts).map(([role, id]) => (
+                <li key={role}>
+                  {(AGENT_META[role]?.title ?? role)} ML-DSA-65 account{" "}
+                  <a href={explorer(id)} target="_blank" rel="noreferrer">
+                    {short(id)}
+                  </a>
+                </li>
+              ))}
           </ul>
+          <p className="muted small">
+            <a href="https://github.com/vwfest/agentvault" target="_blank" rel="noreferrer">
+              Source code on GitHub
+            </a>
+          </p>
         </article>
       </section>
     </div>
