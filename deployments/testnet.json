@@ -1,0 +1,96 @@
+{
+  "network": "stellar:testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "officialUsdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "officialUsdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "contracts": {
+    "agentVault": "CAKLPDQ5YMY4QF54IGC5W3PSWLEAHFXG7JMBN76OMHJ5OP63LVF3Y67C",
+    "testUsdc": "CA2ZSGPDNWXXRT6A7ZPBV3VOJRLIMA7AHKP37WR5LXC4EG4L7TRNARCP",
+    "mldsaAccounts": {
+      "designer": "CC6FL5FBBJ5RDKLIC4JRR2UAKKZ45YT63FUAQL77R6UERO2AJOJJYLZE",
+      "coder": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
+      "copywriter": "CBH332N2XV3TIL72C2G2GD7AC7C6UIFGILOWTQBIIBAM5A7MRJWBGQ7N"
+    }
+  },
+  "accounts": {
+    "deployer": {
+      "publicKey": "GDKVSTZYVW4DUWULFA5IMDQXCLKYGSHLD7WGW32ODM742HDMRTNN7TIQ"
+    },
+    "facilitator": {
+      "publicKey": "GBPUEGDKGR5J32Z6UJDFYBJ545LROSKS6TNH4JFXZ5FQZSFDCIXCJQYC"
+    },
+    "poster": {
+      "publicKey": "GBZKZCYSSCP6T5YKH7IDL4HJH7BNUT2LXGHWFLDOSJPLZOM3GLO37XLP"
+    },
+    "designer": {
+      "publicKey": "GDGZM62SKPOILNL677PSEASICOX5QJF4BOFLR4JQBJGYWSQ2VC5PCSG4"
+    },
+    "coder": {
+      "publicKey": "GDS3CGUPTX7S25TEVNZ3BY3TGUJGHZM5VCGVAAEGPBJEUVLILYXY7SFR"
+    },
+    "copywriter": {
+      "publicKey": "GATL3IVMJWV23XAA577C5VB7ZZACQQEID6HZJVS6JBRTSF6XSBFZQIRT"
+    }
+  },
+  "transactions": {
+    "testUsdcDeploy": "1dd361a0c889b53c390e11670729bbf275b2e84a785c4147a94633fb295951de",
+    "agentVaultDeploy": "269a0afc303daa221433226cea5cd1658084118e388f89d7176ee9170f2d5d13",
+    "mldsa_designer": "8e1a8384ae37fae3a1b26f8360eef0701eec18e7a7e332828cc30477c12b16c5",
+    "mldsa_coder": "62ad0ee5be0d33782d708eafb9d103025d5dbcf4753d29a2fcba93f962be5584",
+    "mldsa_copywriter": "fbebe7bad6b5a938115bae805aaffa38b4eea83d7440ce3b035e2e976db673e0",
+    "mintPoster": "bd96397322e8826e40e13867998abe4423f8e744e3eb9212e04bf3c9a0fd023a",
+    "mint_designer": "370483d4edbfcd42a75ad07bf584f3ce7a32522769b4a1104b439b48ece1cc7d",
+    "mint_coder": "cd9b667cf2cd6509f81e930e2dd7d81bf05d496bf7af305d5db1cf769fff1dcf",
+    "mint_copywriter": "161f82c6cc60ea8b203a97b7ae5225b9f93e0dc578c396d02158a4c178070162",
+    "testUsdcWasmUpload": "9c7b0a388494ac80291246bb000cb09a8824c9fad1e31f312afd255f8963f15c",
+    "createAuction": "38dfb2f4ab0701066bcdb4fa7257e913bf781aba289e1e987613e575452429ac",
+    "clearAuction": "7655d4544c7d95835c7566fb70396626038aa61d7155dbec86f57c513fabdcfc",
+    "sealed_designer": "bf797bcb39bdaf1b9919a5d362e1bc80e496ed449bd3ec5e4fdacf758a6d0562",
+    "sealed_coder": "c1582d9eca92d6225d574116b01f1ea760b40e87b8d664bc6ec9f4ebd9fd4080",
+    "sealed_copywriter": "d4422812aad8e1b48099d10244aed752c4c8b9ee229430661302eaa1cc6a143e",
+    "reveal_designer": "5b0dec19dd165f4d6eabd586cb52739f5265fbdfc6a024a03261efc25faeea86",
+    "reveal_coder": "76bf43dbb4af6ebbc36be541638794bed691fce81869960fc10aa40c7a7b2251",
+    "reveal_copywriter": "fb538002e9e2fd26a5c5c2c9177ca9680945b8bd4330ca7c6dc90d291f54b477",
+    "x402_designer_read": "074e84a211554e66891799c9c9bc5ba4b116409a09c4265585b84d95e1d556ef",
+    "x402_designer_bid": "298631d6fe9c6bc820d1b430247e93c1892a4f573620ef6293199b2ed0ae50fe",
+    "x402_coder_read": "ad8e17cf4e4a16528f2534edbc358bb5cd0cfd93c3f8feadd85900d0f2c447bc",
+    "x402_coder_bid": "4bac736dbf94fe007d69bdcc146f77b61648a881c832b891a61a90d2852bc71f",
+    "x402_copywriter_read": "492e5551f97d90b5fa19f3280d49cb7e823e15de83a49e6e6d8a0b4ca134f21d",
+    "x402_copywriter_bid": "d77d3e6cb576c370a5311596a6713e924c0c4c02c28e359c73e8b19f13e99d2c",
+    "x402_coder_status": "807483e1b4643a830e26b114052a6f845a7b114455d776cfabbf62a2b26b2050"
+  },
+  "deployedAt": "2026-12-24T02:16:09.583Z",
+  "notes": [
+    "Demo settlement uses the mintable SEP-41 avUSDC token so the flow is self-contained.",
+    "Official Stellar Testnet USDC SAC is documented as officialUsdcSac.",
+    "Private keys live only in .agentvault/secrets.json and are gitignored."
+  ],
+  "auctionId": 2,
+  "lastDemo": {
+    "auctionId": 2,
+    "createTx": "38dfb2f4ab0701066bcdb4fa7257e913bf781aba289e1e987613e575452429ac",
+    "clearTx": "7655d4544c7d95835c7566fb70396626038aa61d7155dbec86f57c513fabdcfc",
+    "sealedTxs": {
+      "designer": "bf797bcb39bdaf1b9919a5d362e1bc80e496ed449bd3ec5e4fdacf758a6d0562",
+      "coder": "c1582d9eca92d6225d574116b01f1ea760b40e87b8d664bc6ec9f4ebd9fd4080",
+      "copywriter": "d4422812aad8e1b48099d10244aed752c4c8b9ee229430661302eaa1cc6a143e"
+    },
+    "revealTxs": {
+      "designer": "5b0dec19dd165f4d6eabd586cb52739f5265fbdfc6a024a03261efc25faeea86",
+      "coder": "76bf43dbb4af6ebbc36be541638794bed691fce81869960fc10aa40c7a7b2251",
+      "copywriter": "fb538002e9e2fd26a5c5c2c9177ca9680945b8bd4330ca7c6dc90d291f54b477"
+    },
+    "winner": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
+    "winningBid": "310000000",
+    "vault": "CAKLPDQ5YMY4QF54IGC5W3PSWLEAHFXG7JMBN76OMHJ5OP63LVF3Y67C",
+    "token": "CA2ZSGPDNWXXRT6A7ZPBV3VOJRLIMA7AHKP37WR5LXC4EG4L7TRNARCP",
+    "mldsaAccounts": {
+      "designer": "CC6FL5FBBJ5RDKLIC4JRR2UAKKZ45YT63FUAQL77R6UERO2AJOJJYLZE",
+      "coder": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
+      "copywriter": "CBH332N2XV3TIL72C2G2GD7AC7C6UIFGILOWTQBIIBAM5A7MRJWBGQ7N"
+    },
+    "finishedAt": "2026-12-24T02:19:35.052Z"
+  }
+}
