@@ -58,6 +58,55 @@ Demo agents:
 
 The live demo cleared with the coder as winner at 31.000 avUSDC.
 
+## Live Stellar Mainnet (Circle USDC)
+
+Deployed side by side with the Testnet deployment below on 2026-12-24. Settlement uses real **Circle USDC** on Stellar Mainnet. The [live dashboard](https://agentvault-dashboard.onrender.com) shows this recorded Mainnet auction.
+
+| Item | Value |
+| --- | --- |
+| Auction contract (AgentVault) | [\`CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN\`](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN) |
+| Circle USDC SAC | [\`CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75\`](https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75) |
+| Circle USDC issuer | \`GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN\` |
+| Designer ML-DSA-65 account | [\`CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36\`](https://stellar.expert/explorer/public/contract/CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36) |
+| Coder ML-DSA-65 account | [\`CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC\`](https://stellar.expert/explorer/public/contract/CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC) |
+| Copywriter ML-DSA-65 account | [\`CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU\`](https://stellar.expert/explorer/public/contract/CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU) |
+
+Mainnet auction **#1**, with a BN254 Groth16 validity proof verified on-chain for each sealed bid and each bid authorized by the bidder's ML-DSA-65 contract account:
+
+| Step | Transaction |
+| --- | --- |
+| Upload AgentVault WASM | [\`07247d8a…e94f\`](https://stellar.expert/explorer/public/tx/07247d8a9f7d5876fd9db6ba725d5eee56a99b6925d0e109b0f432bb7446e94f) |
+| Upload ML-DSA-65 account WASM | [\`dec31d95…cd19\`](https://stellar.expert/explorer/public/tx/dec31d9568424282cfd6e2b6aa83bbe2390b99d218f51e9be42c7d0f19adcd19) |
+| Deploy AgentVault | [\`e1e9a526…e37d\`](https://stellar.expert/explorer/public/tx/e1e9a526e37f69abe2b1f2ddd7077c9f4feb60e5ad71aecc713df0876bfee37d) |
+| Deploy Designer account | [\`6407546d…fc13\`](https://stellar.expert/explorer/public/tx/6407546ddf43b313253cea61a23f31b1b6aff536b444d5d74e61bcd52c73fc13) |
+| Deploy Coder account | [\`af530ddf…3fc4\`](https://stellar.expert/explorer/public/tx/af530ddf47b21ee7db7594c1dc83d1439bd2df9d321f62261f731bcc57903fc4) |
+| Deploy Copywriter account | [\`5bd7dbf6…ca7a\`](https://stellar.expert/explorer/public/tx/5bd7dbf6b47944ca43dab07767bfb64ffb684a21f0173eda2a6783433783ca7a) |
+| Create auction | [\`74ea109e…635f\`](https://stellar.expert/explorer/public/tx/74ea109e493252372ecd15d11f8a5952f49c60d5c6131d78d16dba559a9b635f) |
+| Designer sealed bid | [\`0a0d4812…d7de\`](https://stellar.expert/explorer/public/tx/0a0d4812cc78e82b5d6fbdc5ad71e95f60f181ecd95e77c2fa87a712dcbdd7de) |
+| Coder sealed bid | [\`8ce55094…d3ac\`](https://stellar.expert/explorer/public/tx/8ce55094479d5d074cb408f4677b29c53cd6050296f337a4765dd6713e59d3ac) |
+| Copywriter sealed bid | [\`02050ce4…54b8\`](https://stellar.expert/explorer/public/tx/02050ce493c6ee649822acee0730e079c0ffc0f5cd4755699a50ea16293754b8) |
+| Designer reveal | [\`81c6fda8…a1da\`](https://stellar.expert/explorer/public/tx/81c6fda89ede19a4022d1c7fdb43095248a73041a2f05c928b67670d1595a1da) |
+| Coder reveal | [\`38f024a7…88dc\`](https://stellar.expert/explorer/public/tx/38f024a791c941139f6e13a0bc2c7c7224162533343b923649b5ba5f3cdd88dc) |
+| Copywriter reveal | [\`398cc7a8…f6c3\`](https://stellar.expert/explorer/public/tx/398cc7a87b17ee23478c08ffd16c8c6311485cdcedaa2d0596bf1b62de18f6c3) |
+| Clear / settle | [\`9f42638a…6223\`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223) |
+
+Bids: designer 0.042 USDC, coder 0.031 USDC, copywriter 0.037 USDC. Winner: \`CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC\` (coder), paid \`310000\` base units (0.031 Circle USDC).
+
+The run also settled 8 \`@x402/stellar\` Mainnet Circle USDC micropayments of 0.001 USDC each:
+
+| Route | Agent | Transaction |
+| --- | --- | --- |
+| GET /api/auctions/1 (pre-auction gateway check) | gateway check | [\`20b69eac…3afb\`](https://stellar.expert/explorer/public/tx/20b69eac5bcb5bb7f8895971d39759195e144473131169a06f294985539a3afb) |
+| GET /api/auctions/1 | designer | [\`382996d4…16b6\`](https://stellar.expert/explorer/public/tx/382996d42fee7024476e6f7ccf5231db56c37c0c3572fd622088d340307816b6) |
+| GET /api/auctions/1 | coder | [\`e90981f4…5f39\`](https://stellar.expert/explorer/public/tx/e90981f42ea234fa64eec5cdbe6731f380124b7643b3efc644e18768969a5f39) |
+| GET /api/auctions/1 | copywriter | [\`0fe98a7d…1d10\`](https://stellar.expert/explorer/public/tx/0fe98a7da2997e2fcb74c7158a8edcc0dc461bcf1bcaebf9c6877a7f45861d10) |
+| POST /api/auctions/1/bids | designer | [\`e5a600a8…0bcc\`](https://stellar.expert/explorer/public/tx/e5a600a863c42db340853ace8afffe428cc88012ca96e69f876c3af9f6800bcc) |
+| POST /api/auctions/1/bids | coder | [\`e5c3fdb6…5c54\`](https://stellar.expert/explorer/public/tx/e5c3fdb654f78206bc91ef72054146180687ff25e61505ecaa60e708ff265c54) |
+| POST /api/auctions/1/bids | copywriter | [\`60a4bab9…376f\`](https://stellar.expert/explorer/public/tx/60a4bab97b8ac2a77a042ff235b21d8d8e3d2eb461567584eb32439af70c376f) |
+| GET /api/auctions/1/status | coder | [\`0fbc52e9…2a9e\`](https://stellar.expert/explorer/public/tx/0fbc52e99cb53f4d74037ebad776ddb110ed58a1d2e7b4ce2bd0dec949d82a9e) |
+
+Deployment details and hashes are in [\`deployments/mainnet.json\`](deployments/mainnet.json) and [\`deployments/mainnet-demo-run.json\`](deployments/mainnet-demo-run.json).
+
 ## Live Stellar Testnet
 
 Deployed and exercised from this environment on 2026-12-24.

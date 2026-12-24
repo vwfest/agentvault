@@ -1,0 +1,55 @@
+{
+  "network": "stellar:pubnet",
+  "rpcUrl": "https://mainnet.sorobanrpc.com",
+  "horizonUrl": "https://horizon.stellar.org",
+  "passphrase": "Public Global Stellar Network ; September 2015",
+  "officialUsdcSac": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+  "officialUsdcIssuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  "contracts": {
+    "agentVault": "CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN",
+    "usdcSac": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    "mldsaAccounts": {
+      "designer": "CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36",
+      "coder": "CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC",
+      "copywriter": "CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU"
+    }
+  },
+  "accounts": {
+    "deployer": {
+      "publicKey": "GDNUN3KME7QF65GXOERSJUQQSVOU7R2YI5C7QZCE4MLSXV4ZFGQJ2PYN",
+      "roles": [
+        "deployer",
+        "poster",
+        "facilitator",
+        "fee payer"
+      ]
+    },
+    "x402Payer": {
+      "publicKey": "GBC4LC3NMQCAKY43RW3TETYZ4ZE2VIJNSA7CLRLMEU5NV5UGNIBVDB3I"
+    }
+  },
+  "transactions": {
+    "trustline": "bb70a2c2292425e5ea9651afbbcc1008581335fc5ae267a6014fddecdc038649",
+    "swapUsdc": "852f4216ee362ed4d4a719c97d3149fe2707d23c026cc562c99fa28924816964",
+    "uploadAgentVault": "07247d8a9f7d5876fd9db6ba725d5eee56a99b6925d0e109b0f432bb7446e94f",
+    "uploadMldsaAccount": "dec31d9568424282cfd6e2b6aa83bbe2390b99d218f51e9be42c7d0f19adcd19",
+    "agentVaultDeploy": "e1e9a526e37f69abe2b1f2ddd7077c9f4feb60e5ad71aecc713df0876bfee37d",
+    "mldsa_designer": "6407546ddf43b313253cea61a23f31b1b6aff536b444d5d74e61bcd52c73fc13",
+    "mldsa_coder": "af530ddf47b21ee7db7594c1dc83d1439bd2df9d321f62261f731bcc57903fc4",
+    "mldsa_copywriter": "5bd7dbf6b47944ca43dab07767bfb64ffb684a21f0173eda2a6783433783ca7a",
+    "createX402Payer": "ce0ac2ecd7d322d7a393de2396a23927f267c3d4650a14c6d787b31369689d72",
+    "createAuction": "74ea109e493252372ecd15d11f8a5952f49c60d5c6131d78d16dba559a9b635f",
+    "clearAuction": "9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223"
+  },
+  "wasmHashes": {
+    "agentVault": "dc6d0546fce30d5b24ed47fa300db6a441403a7e56ec593aefb690c6c4efce2e",
+    "mldsaAccount": "737d628f2fc3493ebf58fa5e854fce60247dca31c1d3af09bfaefcc2b207de91"
+  },
+  "auctionId": 1,
+  "lastDemo": "deployments/mainnet-demo-run.json",
+  "notes": [
+    "Side-by-side Stellar Mainnet deployment; Testnet deployment files are unchanged.",
+    "Settlement uses real Circle USDC on Stellar Mainnet.",
+    "Private keys live only outside the repository."
+  ]
+}

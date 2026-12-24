@@ -1,0 +1,109 @@
+{
+  "network": "stellar:pubnet",
+  "rpcUrl": "https://mainnet.sorobanrpc.com",
+  "horizonUrl": "https://horizon.stellar.org",
+  "auctionId": 1,
+  "vault": "CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN",
+  "token": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+  "tokenAsset": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  "poster": "GDNUN3KME7QF65GXOERSJUQQSVOU7R2YI5C7QZCE4MLSXV4ZFGQJ2PYN",
+  "maxBudgetStroops": "500000",
+  "mldsaAccounts": {
+    "designer": "CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36",
+    "coder": "CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC",
+    "copywriter": "CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU"
+  },
+  "createTx": "74ea109e493252372ecd15d11f8a5952f49c60d5c6131d78d16dba559a9b635f",
+  "sealedTxs": {
+    "designer": "0a0d4812cc78e82b5d6fbdc5ad71e95f60f181ecd95e77c2fa87a712dcbdd7de",
+    "coder": "8ce55094479d5d074cb408f4677b29c53cd6050296f337a4765dd6713e59d3ac",
+    "copywriter": "02050ce493c6ee649822acee0730e079c0ffc0f5cd4755699a50ea16293754b8"
+  },
+  "revealTxs": {
+    "designer": "81c6fda89ede19a4022d1c7fdb43095248a73041a2f05c928b67670d1595a1da",
+    "coder": "38f024a791c941139f6e13a0bc2c7c7224162533343b923649b5ba5f3cdd88dc",
+    "copywriter": "398cc7a87b17ee23478c08ffd16c8c6311485cdcedaa2d0596bf1b62de18f6c3"
+  },
+  "clearTx": "9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223",
+  "winner": "CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC",
+  "winningRole": "coder",
+  "winningBidStroops": "310000",
+  "status": "Cleared",
+  "bidsStroops": {
+    "designer": "420000",
+    "coder": "310000",
+    "copywriter": "370000"
+  },
+  "zkProofs": {
+    "designer": {
+      "proofHash": "5d45b4172cacf6683aea19c43af905c27fbe24a13276accf36337b6f70d9dec2",
+      "commitment": "2461965da70e15f76108fd12c7c951e7e3dd2e5735dbf2d9f6f6f7395e781a12",
+      "verifiedOnChain": true,
+      "mldsaAuthEntriesSigned": 1
+    },
+    "coder": {
+      "proofHash": "7f47d66b6feb65fb9ca53d34a18981475c8226024d874b2a723055abda20e43b",
+      "commitment": "2ce3dce8201622634919b791cd83f55863a161b2e13580e7d25fc8c407d6ba4e",
+      "verifiedOnChain": true,
+      "mldsaAuthEntriesSigned": 1
+    },
+    "copywriter": {
+      "proofHash": "082ecef059ebf10258383eb78f377acf8ba70c109aac378454f0158f48a5c28b",
+      "commitment": "0520248d5a134186b2043b81fc45125a1cb6f73b168b066feb9d982e187073cf",
+      "verifiedOnChain": true,
+      "mldsaAuthEntriesSigned": 1
+    }
+  },
+  "x402": {
+    "network": "stellar:pubnet",
+    "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    "priceStroops": "10000",
+    "payer": "GBC4LC3NMQCAKY43RW3TETYZ4ZE2VIJNSA7CLRLMEU5NV5UGNIBVDB3I",
+    "facilitator": "GDNUN3KME7QF65GXOERSJUQQSVOU7R2YI5C7QZCE4MLSXV4ZFGQJ2PYN",
+    "payTo": "CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC",
+    "note": "The facilitator cannot also be the payer (invalid_exact_stellar_payload_facilitator_is_payer), so one dedicated classic payer account was created. Payments go to the Coder ML-DSA-65 contract account, which holds SAC balances without a classic trustline.",
+    "payments": [
+      {
+        "route": "GET /api/auctions/1 (pre-auction gateway check)",
+        "txHash": "20b69eac5bcb5bb7f8895971d39759195e144473131169a06f294985539a3afb"
+      },
+      {
+        "route": "GET /api/auctions/1",
+        "agent": "designer",
+        "txHash": "382996d42fee7024476e6f7ccf5231db56c37c0c3572fd622088d340307816b6"
+      },
+      {
+        "route": "GET /api/auctions/1",
+        "agent": "coder",
+        "txHash": "e90981f42ea234fa64eec5cdbe6731f380124b7643b3efc644e18768969a5f39"
+      },
+      {
+        "route": "GET /api/auctions/1",
+        "agent": "copywriter",
+        "txHash": "0fe98a7da2997e2fcb74c7158a8edcc0dc461bcf1bcaebf9c6877a7f45861d10"
+      },
+      {
+        "route": "POST /api/auctions/1/bids",
+        "agent": "designer",
+        "txHash": "e5a600a863c42db340853ace8afffe428cc88012ca96e69f876c3af9f6800bcc"
+      },
+      {
+        "route": "POST /api/auctions/1/bids",
+        "agent": "coder",
+        "txHash": "e5c3fdb654f78206bc91ef72054146180687ff25e61505ecaa60e708ff265c54"
+      },
+      {
+        "route": "POST /api/auctions/1/bids",
+        "agent": "copywriter",
+        "txHash": "60a4bab97b8ac2a77a042ff235b21d8d8e3d2eb461567584eb32439af70c376f"
+      },
+      {
+        "route": "GET /api/auctions/1/status",
+        "agent": "coder",
+        "txHash": "0fbc52e99cb53f4d74037ebad776ddb110ed58a1d2e7b4ce2bd0dec949d82a9e"
+      }
+    ]
+  },
+  "coderMlDsaUsdcBalanceStroops": "380000",
+  "finishedAt": "2026-12-24T09:12:30.722Z"
+}

@@ -32,10 +32,15 @@ type PublicState = {
   payments: PaymentReceipt[];
   notes: string[];
   staticSnapshot?: boolean;
+  /** "stellar:pubnet" for the Stellar Mainnet snapshot; absent or "stellar:testnet" for Testnet. */
+  network?: string;
+  recordedAt?: string;
   deployment?: {
+    network?: string;
     contracts?: {
       agentVault?: string;
       testUsdc?: string;
+      usdcSac?: string;
       mldsaAccounts?: Record<string, string>;
     };
     officialUsdcSac?: string;
@@ -47,8 +52,9 @@ type PublicState = {
 
 /**
  * Reads live state from the local x402 gateway when it is running. On a static
- * host (no gateway), falls back to the recorded Stellar Testnet demo snapshot
- * bundled at demo-state.json, so the dashboard still shows the latest recorded auction.
+ * host (no gateway), falls back to the recorded demo snapshot bundled at
+ * demo-state.json (currently the live Stellar Mainnet Auction #1 in Circle USDC),
+ * so the dashboard still shows the latest recorded auction.
  */
 async function loadPublicState(): Promise<PublicState | null> {
   try {
@@ -102,10 +108,18 @@ export function App() {
   }, []);
 
   const contracts = state?.deployment?.contracts;
+  const networkId = (state?.network ?? state?.deployment?.network ?? "stellar:testnet").toLowerCase();
+  const isMainnet = networkId === "stellar:pubnet" || networkId === "pubnet" || networkId === "mainnet";
+  const explorerNetwork = isMainnet ? "public" : "testnet";
+  const networkLabel = isMainnet ? "Stellar Mainnet" : "Stellar Testnet";
+  const tokenSymbol = isMainnet ? "Circle USDC" : "USDC";
   const explorer = (id?: string) =>
-    id ? `https://stellar.expert/explorer/testnet/contract/${id}` : undefined;
+    id ? `https://stellar.expert/explorer/${explorerNetwork}/contract/${id}` : undefined;
   const txExplorer = (hash?: string) =>
-    hash ? `https://stellar.expert/explorer/testnet/tx/${hash}` : undefined;
+    hash ? `https://stellar.expert/explorer/${explorerNetwork}/tx/${hash}` : undefined;
+  const amount = (value?: string) => formatAmount(value, tokenSymbol);
+  const tokenContract = contracts?.testUsdc ?? contracts?.usdcSac;
+  const settledAt = state?.recordedAt ?? "2026-12-24T07:54:05Z";
 
   const phaseLabel = useMemo(() => {
     switch (state?.phase) {
@@ -138,7 +152,7 @@ export function App() {
     <div className="page">
       <header className="hero">
         <div>
-          <p className="eyebrow">Stellar Testnet · x402 · ML-DSA-65 · Groth16</p>
+          <p className="eyebrow">{networkLabel}{isMainnet ? " · Circle USDC" : ""} · x402 · ML-DSA-65 · Groth16</p>
           <h1>AgentVault</h1>
           <p className="tagline">
             Sealed-bid AI agent marketplace with post-quantum security and zero-knowledge bid proofs on Stellar.
@@ -150,11 +164,11 @@ export function App() {
             <>
               <p className="wallet-kind">{session.kind === "varial" ? "Varial" : "Freighter"}</p>
               <code>{short(session.address)}</code>
-              <p className="muted">{session.network ?? "TESTNET"}</p>
+              <p className="muted">{session.network ?? (isMainnet ? "PUBLIC" : "TESTNET")}</p>
             </>
           ) : (
             <>
-              <p className="muted">Connect Freighter or Varial to inspect Testnet as yourself.</p>
+              <p className="muted">Connect Freighter or Varial to inspect {networkLabel} as yourself.</p>
               <div className="wallet-actions">
                 <button disabled={busy} onClick={() => onConnect("varial")}>
                   Connect Varial
@@ -174,8 +188,9 @@ export function App() {
 
       {state?.staticSnapshot && (
         <p className="snapshot-note">
-          Showing the recorded live demo on Stellar Testnet (Auction #{state.auctionId ?? state.deployment?.auctionId}, settled{" "}
-          {new Date("2026-12-24T07:54:05Z").toLocaleString()}). Every contract and transaction below links to Stellar Expert.
+          Showing the recorded live demo on {networkLabel}
+          {isMainnet ? " in real Circle USDC" : ""} (Auction #{state.auctionId ?? state.deployment?.auctionId}, settled{" "}
+          {new Date(settledAt).toLocaleString()}). Every contract and transaction below links to Stellar Expert.
         </p>
       )}
 
@@ -194,7 +209,7 @@ export function App() {
         </article>
         <article>
           <span>Winning bid</span>
-          <strong>{formatAmount(state?.winningBid)}</strong>
+          <strong>{amount(state?.winningBid)}</strong>
         </article>
       </section>
 
@@ -224,7 +239,7 @@ export function App() {
                   <dt>Bid</dt>
                   <dd>
                     {agent.revealed
-                      ? formatAmount(agent.bidAmount)
+                      ? amount(agent.bidAmount)
                       : agent.sealed
                         ? "Sealed"
                         : "Not submitted"}
@@ -251,7 +266,7 @@ export function App() {
                 <li key={`${payment.at}-${index}`}>
                   <strong>{payment.agent}</strong>
                   <span>{payment.route}</span>
-                  <span>{formatAmount(payment.amount)}</span>
+                  <span>{amount(payment.amount)}</span>
                   <span className="muted">{new Date(payment.at).toLocaleTimeString()}</span>
                   {payment.txHash && (
                     <a href={txExplorer(payment.txHash)} target="_blank" rel="noreferrer">
@@ -287,16 +302,25 @@ export function App() {
               )}
             </li>
             <li>
-              Demo USDC{" "}
-              {contracts?.testUsdc ? (
-                <a href={explorer(contracts.testUsdc)} target="_blank" rel="noreferrer">
-                  {short(contracts.testUsdc)}
+              {isMainnet ? "Circle USDC" : "Demo USDC"}{" "}
+              {tokenContract ? (
+                <a href={explorer(tokenContract)} target="_blank" rel="noreferrer">
+                  {short(tokenContract)}
                 </a>
               ) : (
                 "—"
               )}
             </li>
-            <li>Official Testnet USDC SAC {short(state?.deployment?.officialUsdcSac ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA")}</li>
+            <li>
+              {isMainnet ? "Official Circle USDC SAC (Mainnet) " : "Official Testnet USDC SAC "}
+              {state?.deployment?.officialUsdcSac ? (
+                <a href={explorer(state.deployment.officialUsdcSac)} target="_blank" rel="noreferrer">
+                  {short(state.deployment.officialUsdcSac)}
+                </a>
+              ) : (
+                short("CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA")
+              )}
+            </li>
             {contracts?.mldsaAccounts &&
               Object.entries(contracts.mldsaAccounts).map(([role, id]) => (
                 <li key={role}>
@@ -333,9 +357,9 @@ function short(value: string): string {
   return `${value.slice(0, 8)}…${value.slice(-6)}`;
 }
 
-function formatAmount(value?: string): string {
+function formatAmount(value?: string, symbol = "USDC"): string {
   if (!value) return "—";
   const n = Number(value);
   if (!Number.isFinite(n)) return value;
-  return `${(n / 10_000_000).toFixed(3)} USDC`;
+  return `${(n / 10_000_000).toFixed(3)} ${symbol}`;
 }
