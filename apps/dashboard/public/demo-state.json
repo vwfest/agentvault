@@ -1,0 +1,105 @@
+{
+  "phase": "cleared",
+  "auctionId": 2,
+  "winner": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
+  "winningBid": "310000000",
+  "settlementTx": "7655d4544c7d95835c7566fb70396626038aa61d7155dbec86f57c513fabdcfc",
+  "staticSnapshot": true,
+  "agents": [
+    {
+      "agent": "designer",
+      "bidder": "CC6FL5FBBJ5RDKLIC4JRR2UAKKZ45YT63FUAQL77R6UERO2AJOJJYLZE",
+      "sealed": true,
+      "revealed": true,
+      "commitment": "72603fed2c117603473774e68ecada9bdbbe18d5a640fcf4e0532c8685b8dee1",
+      "mldsaVerified": true,
+      "bidAmount": "420000000",
+      "role": "designer"
+    },
+    {
+      "agent": "coder",
+      "bidder": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
+      "sealed": true,
+      "revealed": true,
+      "commitment": "18c4b57baf63662facfca92c35c37d6d9dc47dc8ecaf7ad7160ec4e35d7e6773",
+      "mldsaVerified": true,
+      "bidAmount": "310000000",
+      "role": "coder"
+    },
+    {
+      "agent": "copywriter",
+      "bidder": "CBH332N2XV3TIL72C2G2GD7AC7C6UIFGILOWTQBIIBAM5A7MRJWBGQ7N",
+      "sealed": true,
+      "revealed": true,
+      "commitment": "ca870084ddd6484b5e7e0ae0e1e7d01fa697a8a27432ec75ac02629b5fda0b11",
+      "mldsaVerified": true,
+      "bidAmount": "370000000",
+      "role": "copywriter"
+    }
+  ],
+  "payments": [
+    {
+      "agent": "coder",
+      "route": "GET /api/auctions/2/status",
+      "amount": "10000",
+      "txHash": "807483e1b4643a830e26b114052a6f845a7b114455d776cfabbf62a2b26b2050",
+      "at": "2026-12-24T02:19:34Z"
+    },
+    {
+      "agent": "copywriter",
+      "route": "POST /api/auctions/2/bids",
+      "amount": "10000",
+      "txHash": "d77d3e6cb576c370a5311596a6713e924c0c4c02c28e359c73e8b19f13e99d2c",
+      "at": "2026-12-24T02:17:54Z"
+    },
+    {
+      "agent": "copywriter",
+      "route": "GET /api/auctions/2",
+      "amount": "10000",
+      "txHash": "492e5551f97d90b5fa19f3280d49cb7e823e15de83a49e6e6d8a0b4ca134f21d",
+      "at": "2026-12-24T02:17:44Z"
+    },
+    {
+      "agent": "coder",
+      "route": "POST /api/auctions/2/bids",
+      "amount": "10000",
+      "txHash": "4bac736dbf94fe007d69bdcc146f77b61648a881c832b891a61a90d2852bc71f",
+      "at": "2026-12-24T02:17:39Z"
+    },
+    {
+      "agent": "coder",
+      "route": "GET /api/auctions/2",
+      "amount": "10000",
+      "txHash": "ad8e17cf4e4a16528f2534edbc358bb5cd0cfd93c3f8feadd85900d0f2c447bc",
+      "at": "2026-12-24T02:17:29Z"
+    },
+    {
+      "agent": "designer",
+      "route": "POST /api/auctions/2/bids",
+      "amount": "10000",
+      "txHash": "298631d6fe9c6bc820d1b430247e93c1892a4f573620ef6293199b2ed0ae50fe",
+      "at": "2026-12-24T02:17:24Z"
+    },
+    {
+      "agent": "designer",
+      "route": "GET /api/auctions/2",
+      "amount": "10000",
+      "txHash": "074e84a211554e66891799c9c9bc5ba4b116409a09c4265585b84d95e1d556ef",
+      "at": "2026-12-24T02:17:14Z"
+    }
+  ],
+  "notes": [],
+  "deployment": {
+    "officialUsdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "auctionId": 2,
+    "contracts": {
+      "agentVault": "CAKLPDQ5YMY4QF54IGC5W3PSWLEAHFXG7JMBN76OMHJ5OP63LVF3Y67C",
+      "testUsdc": "CA2ZSGPDNWXXRT6A7ZPBV3VOJRLIMA7AHKP37WR5LXC4EG4L7TRNARCP",
+      "mldsaAccounts": {
+        "designer": "CC6FL5FBBJ5RDKLIC4JRR2UAKKZ45YT63FUAQL77R6UERO2AJOJJYLZE",
+        "coder": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
+        "copywriter": "CBH332N2XV3TIL72C2G2GD7AC7C6UIFGILOWTQBIIBAM5A7MRJWBGQ7N"
+      }
+    }
+  }
+}
