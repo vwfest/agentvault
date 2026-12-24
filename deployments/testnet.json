@@ -6,91 +6,100 @@
   "officialUsdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   "officialUsdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
   "contracts": {
-    "agentVault": "CAKLPDQ5YMY4QF54IGC5W3PSWLEAHFXG7JMBN76OMHJ5OP63LVF3Y67C",
-    "testUsdc": "CA2ZSGPDNWXXRT6A7ZPBV3VOJRLIMA7AHKP37WR5LXC4EG4L7TRNARCP",
+    "agentVault": "CB6BWDXM56RQ5VWZQABTVSSNIIGI5P7FSCES44CJWMWU6F2ZBE7XLXXA",
+    "testUsdc": "CAOVQEQ7RQ2ACJ3WCJKVHFQBCY4GMXQHSTDKTTMWM7T6E3PECG2ETFMK",
     "mldsaAccounts": {
-      "designer": "CC6FL5FBBJ5RDKLIC4JRR2UAKKZ45YT63FUAQL77R6UERO2AJOJJYLZE",
-      "coder": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
-      "copywriter": "CBH332N2XV3TIL72C2G2GD7AC7C6UIFGILOWTQBIIBAM5A7MRJWBGQ7N"
+      "designer": "CDRUWPBYC44BVANNCAKN3QCODKW3S4OO2AAALLVPFH2LLAQT4HNWZOOJ",
+      "coder": "CDKDSMKQLU5PL5KSIFZYQAOONYNIMQQ2ZKWQGQQL7IEB2UY5D5HGNGOH",
+      "copywriter": "CARXOWGSR74QDWW5PXUNMYYEHEBERITG24DTIS7RX33YDDH5GT4SH4TI"
     }
   },
   "accounts": {
     "deployer": {
-      "publicKey": "GDKVSTZYVW4DUWULFA5IMDQXCLKYGSHLD7WGW32ODM742HDMRTNN7TIQ"
+      "publicKey": "GDN7K4POPONC5ZTCO6RAPTNJKSDUJECDOR5OPQD4HDVYE5YJOWS6NQ7O"
     },
     "facilitator": {
-      "publicKey": "GBPUEGDKGR5J32Z6UJDFYBJ545LROSKS6TNH4JFXZ5FQZSFDCIXCJQYC"
+      "publicKey": "GBR6VSZ7AMZQV7ANDPTA3ZJFEIC4DRNRTTXDMRIQQ2OCBBEWMUXMID54"
     },
     "poster": {
-      "publicKey": "GBZKZCYSSCP6T5YKH7IDL4HJH7BNUT2LXGHWFLDOSJPLZOM3GLO37XLP"
+      "publicKey": "GBZJAJOWL2JQ4BBDZFYGO3AYL72NV6333VQRF666AEXFOHMSIRP24S4A"
     },
     "designer": {
-      "publicKey": "GDGZM62SKPOILNL677PSEASICOX5QJF4BOFLR4JQBJGYWSQ2VC5PCSG4"
+      "publicKey": "GA5CZQQU7SHFGEULVCCPQSXUOJWP5OW4T6LGEPISORVIVIJ465M4FVGH"
     },
     "coder": {
-      "publicKey": "GDS3CGUPTX7S25TEVNZ3BY3TGUJGHZM5VCGVAAEGPBJEUVLILYXY7SFR"
+      "publicKey": "GCO5RAXJSTTMUY54NXEQ7DDGXWLXXG7WI3NIY5QYPDDNYZSI4KSFUS3B"
     },
     "copywriter": {
-      "publicKey": "GATL3IVMJWV23XAA577C5VB7ZZACQQEID6HZJVS6JBRTSF6XSBFZQIRT"
+      "publicKey": "GCY2K2O27OPRJ6OJLYHMBBXCCCIPDEACU6JQRA2SSDT733M3TEP5EWRM"
     }
   },
   "transactions": {
-    "testUsdcDeploy": "1dd361a0c889b53c390e11670729bbf275b2e84a785c4147a94633fb295951de",
-    "agentVaultDeploy": "269a0afc303daa221433226cea5cd1658084118e388f89d7176ee9170f2d5d13",
-    "mldsa_designer": "8e1a8384ae37fae3a1b26f8360eef0701eec18e7a7e332828cc30477c12b16c5",
-    "mldsa_coder": "62ad0ee5be0d33782d708eafb9d103025d5dbcf4753d29a2fcba93f962be5584",
-    "mldsa_copywriter": "fbebe7bad6b5a938115bae805aaffa38b4eea83d7440ce3b035e2e976db673e0",
-    "mintPoster": "bd96397322e8826e40e13867998abe4423f8e744e3eb9212e04bf3c9a0fd023a",
-    "mint_designer": "370483d4edbfcd42a75ad07bf584f3ce7a32522769b4a1104b439b48ece1cc7d",
-    "mint_coder": "cd9b667cf2cd6509f81e930e2dd7d81bf05d496bf7af305d5db1cf769fff1dcf",
-    "mint_copywriter": "161f82c6cc60ea8b203a97b7ae5225b9f93e0dc578c396d02158a4c178070162",
-    "testUsdcWasmUpload": "9c7b0a388494ac80291246bb000cb09a8824c9fad1e31f312afd255f8963f15c",
-    "createAuction": "38dfb2f4ab0701066bcdb4fa7257e913bf781aba289e1e987613e575452429ac",
-    "clearAuction": "7655d4544c7d95835c7566fb70396626038aa61d7155dbec86f57c513fabdcfc",
-    "sealed_designer": "bf797bcb39bdaf1b9919a5d362e1bc80e496ed449bd3ec5e4fdacf758a6d0562",
-    "sealed_coder": "c1582d9eca92d6225d574116b01f1ea760b40e87b8d664bc6ec9f4ebd9fd4080",
-    "sealed_copywriter": "d4422812aad8e1b48099d10244aed752c4c8b9ee229430661302eaa1cc6a143e",
-    "reveal_designer": "5b0dec19dd165f4d6eabd586cb52739f5265fbdfc6a024a03261efc25faeea86",
-    "reveal_coder": "76bf43dbb4af6ebbc36be541638794bed691fce81869960fc10aa40c7a7b2251",
-    "reveal_copywriter": "fb538002e9e2fd26a5c5c2c9177ca9680945b8bd4330ca7c6dc90d291f54b477",
-    "x402_designer_read": "074e84a211554e66891799c9c9bc5ba4b116409a09c4265585b84d95e1d556ef",
-    "x402_designer_bid": "298631d6fe9c6bc820d1b430247e93c1892a4f573620ef6293199b2ed0ae50fe",
-    "x402_coder_read": "ad8e17cf4e4a16528f2534edbc358bb5cd0cfd93c3f8feadd85900d0f2c447bc",
-    "x402_coder_bid": "4bac736dbf94fe007d69bdcc146f77b61648a881c832b891a61a90d2852bc71f",
-    "x402_copywriter_read": "492e5551f97d90b5fa19f3280d49cb7e823e15de83a49e6e6d8a0b4ca134f21d",
-    "x402_copywriter_bid": "d77d3e6cb576c370a5311596a6713e924c0c4c02c28e359c73e8b19f13e99d2c",
-    "x402_coder_status": "807483e1b4643a830e26b114052a6f845a7b114455d776cfabbf62a2b26b2050"
+    "testUsdcDeploy": "75c0c3d7881e2d34b8c63ddbc2cdcfde377dffebd6bb763cf548e3d4e511917d",
+    "agentVaultDeploy": "00ad516bc2539d84e07e17fb20382cacbfc5ef762a5d2884ae993585ef9d0c06",
+    "mldsa_designer": "177cc032cbc2befcf071049dcd133e4c8521819583bf9c15af133367aaaa1a28",
+    "mldsa_coder": "c131a444c5aab02e359a32002128739c9c86b5f641b0624fb50a2f3ee4b647a6",
+    "mldsa_copywriter": "5940caf17a09ed9b231323e9ce6616a807c78d4fe7c5120511acbab5869d5654",
+    "mintPoster": "c89da0453451148bd24f38ee0dfd6a2ed6c5779966c3f16c51515608f99e8969",
+    "mint_designer": "95ea099b4ae52fbcfa0c05dec2c5f019c9cc42af27813bb96aaba40ba0b17c2c",
+    "mint_coder": "60645cbcd274275034dcabf9b69f6e811c06b2d9e1a6ac3d6ac0430cd6bec8bd",
+    "mint_copywriter": "46d58e84441394b6be5dc801313400336723858bcf7b181c8f03f6958ff7fbaa",
+    "createAuction": "2e8de12c7ecd402d8dfe55c2d53a367e2792d417a77629a6777ddf7faa10f6b5",
+    "clearAuction": "c1868cad1de9df5e661cbb52adcb6e9be214eac9b8ac9a181e5e3c58b9fc339a",
+    "sealed_designer": "587e73dc3fb7d38fd3b54e4ce425da891970a7f175e4e3c59fb48ce71b7dcb49",
+    "sealed_coder": "b15a41de368424e8f3707ac088f78483aae4d12d29b6003f16de0df1538568fe",
+    "sealed_copywriter": "83662e79c322a9e5c84acd3aab474a18b7e12ec3d7d274e2405a4abd827aafea",
+    "reveal_designer": "8e832b7602fdfacca9683dc1b40248813fc0f12aa692db70f0d4efde7592f1ae",
+    "reveal_coder": "3d0a55176125c78d94160bd732e2ee35b1e347f9f4efb11d0d4af743496ab08b",
+    "reveal_copywriter": "2501c8b6afd93b877ceef04e84d61a13942cfdc15a297844545fa082a70b81fb"
   },
-  "deployedAt": "2026-12-24T02:16:09.583Z",
+  "deployedAt": "2026-12-24T07:51:35.213Z",
   "notes": [
     "Demo settlement uses the mintable SEP-41 avUSDC token so the flow is self-contained.",
     "Official Stellar Testnet USDC SAC is documented as officialUsdcSac.",
     "Private keys live only in .agentvault/secrets.json and are gitignored."
   ],
-  "auctionId": 2,
+  "auctionId": 1,
   "lastDemo": {
-    "auctionId": 2,
-    "createTx": "38dfb2f4ab0701066bcdb4fa7257e913bf781aba289e1e987613e575452429ac",
-    "clearTx": "7655d4544c7d95835c7566fb70396626038aa61d7155dbec86f57c513fabdcfc",
+    "auctionId": 1,
+    "createTx": "2e8de12c7ecd402d8dfe55c2d53a367e2792d417a77629a6777ddf7faa10f6b5",
+    "clearTx": "c1868cad1de9df5e661cbb52adcb6e9be214eac9b8ac9a181e5e3c58b9fc339a",
     "sealedTxs": {
-      "designer": "bf797bcb39bdaf1b9919a5d362e1bc80e496ed449bd3ec5e4fdacf758a6d0562",
-      "coder": "c1582d9eca92d6225d574116b01f1ea760b40e87b8d664bc6ec9f4ebd9fd4080",
-      "copywriter": "d4422812aad8e1b48099d10244aed752c4c8b9ee229430661302eaa1cc6a143e"
+      "designer": "587e73dc3fb7d38fd3b54e4ce425da891970a7f175e4e3c59fb48ce71b7dcb49",
+      "coder": "b15a41de368424e8f3707ac088f78483aae4d12d29b6003f16de0df1538568fe",
+      "copywriter": "83662e79c322a9e5c84acd3aab474a18b7e12ec3d7d274e2405a4abd827aafea"
     },
     "revealTxs": {
-      "designer": "5b0dec19dd165f4d6eabd586cb52739f5265fbdfc6a024a03261efc25faeea86",
-      "coder": "76bf43dbb4af6ebbc36be541638794bed691fce81869960fc10aa40c7a7b2251",
-      "copywriter": "fb538002e9e2fd26a5c5c2c9177ca9680945b8bd4330ca7c6dc90d291f54b477"
+      "designer": "8e832b7602fdfacca9683dc1b40248813fc0f12aa692db70f0d4efde7592f1ae",
+      "coder": "3d0a55176125c78d94160bd732e2ee35b1e347f9f4efb11d0d4af743496ab08b",
+      "copywriter": "2501c8b6afd93b877ceef04e84d61a13942cfdc15a297844545fa082a70b81fb"
     },
-    "winner": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
+    "winner": "CDKDSMKQLU5PL5KSIFZYQAOONYNIMQQ2ZKWQGQQL7IEB2UY5D5HGNGOH",
     "winningBid": "310000000",
-    "vault": "CAKLPDQ5YMY4QF54IGC5W3PSWLEAHFXG7JMBN76OMHJ5OP63LVF3Y67C",
-    "token": "CA2ZSGPDNWXXRT6A7ZPBV3VOJRLIMA7AHKP37WR5LXC4EG4L7TRNARCP",
+    "vault": "CB6BWDXM56RQ5VWZQABTVSSNIIGI5P7FSCES44CJWMWU6F2ZBE7XLXXA",
+    "token": "CAOVQEQ7RQ2ACJ3WCJKVHFQBCY4GMXQHSTDKTTMWM7T6E3PECG2ETFMK",
     "mldsaAccounts": {
-      "designer": "CC6FL5FBBJ5RDKLIC4JRR2UAKKZ45YT63FUAQL77R6UERO2AJOJJYLZE",
-      "coder": "CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA",
-      "copywriter": "CBH332N2XV3TIL72C2G2GD7AC7C6UIFGILOWTQBIIBAM5A7MRJWBGQ7N"
+      "designer": "CDRUWPBYC44BVANNCAKN3QCODKW3S4OO2AAALLVPFH2LLAQT4HNWZOOJ",
+      "coder": "CDKDSMKQLU5PL5KSIFZYQAOONYNIMQQ2ZKWQGQQL7IEB2UY5D5HGNGOH",
+      "copywriter": "CARXOWGSR74QDWW5PXUNMYYEHEBERITG24DTIS7RX33YDDH5GT4SH4TI"
     },
-    "finishedAt": "2026-12-24T02:19:35.052Z"
+    "zkProofs": {
+      "designer": {
+        "proofHash": "d70ee013bb51f65eeb414c76031f80f2054ef7d4778833f969eb8d3a35409375",
+        "verified": true,
+        "commitment": "2f0b235794ff879953e693c961b299cfe2951699cfc95edc6c99de1b48110be4"
+      },
+      "coder": {
+        "proofHash": "232d302a8f06d1bd31ca0d0bd42082c7d5fde27970b88cd15145ded61824f3f9",
+        "verified": true,
+        "commitment": "2257c4ca62981d72d41336d50af88eea8721229c251e8b774fc4aa7ce9a3978d"
+      },
+      "copywriter": {
+        "proofHash": "4aea88bc875dec9dba8cf4229d84a4d44a6b53d3643b2d01115be3fe8e019c4f",
+        "verified": true,
+        "commitment": "2affaa2930a1a869befbc7655a96e0441f7e6ece2a372503d14ea760fe904922"
+      }
+    },
+    "finishedAt": "2026-12-24T07:54:05.310Z"
   }
 }

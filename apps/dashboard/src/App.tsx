@@ -48,7 +48,7 @@ type PublicState = {
 /**
  * Reads live state from the local x402 gateway when it is running. On a static
  * host (no gateway), falls back to the recorded Stellar Testnet demo snapshot
- * bundled at demo-state.json, so the dashboard still shows Auction #2.
+ * bundled at demo-state.json, so the dashboard still shows the latest recorded auction.
  */
 async function loadPublicState(): Promise<PublicState | null> {
   try {
@@ -174,8 +174,8 @@ export function App() {
 
       {state?.staticSnapshot && (
         <p className="snapshot-note">
-          Showing the recorded live demo on Stellar Testnet (Auction #2, settled{" "}
-          {new Date("2026-12-24T02:19:35Z").toLocaleString()}). Every contract and transaction below links to Stellar Expert.
+          Showing the recorded live demo on Stellar Testnet (Auction #{state.auctionId ?? state.deployment?.auctionId}, settled{" "}
+          {new Date("2026-12-24T07:54:05Z").toLocaleString()}). Every contract and transaction below links to Stellar Expert.
         </p>
       )}
 

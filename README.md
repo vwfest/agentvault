@@ -64,36 +64,36 @@ Deployed and exercised from this environment on 2026-12-24.
 
 | Item | Value |
 | --- | --- |
-| Auction contract | `CAKLPDQ5YMY4QF54IGC5W3PSWLEAHFXG7JMBN76OMHJ5OP63LVF3Y67C` |
-| Demo avUSDC (mintable SEP-41) | `CA2ZSGPDNWXXRT6A7ZPBV3VOJRLIMA7AHKP37WR5LXC4EG4L7TRNARCP` |
-| Designer ML-DSA account | `CC6FL5FBBJ5RDKLIC4JRR2UAKKZ45YT63FUAQL77R6UERO2AJOJJYLZE` |
-| Coder ML-DSA account | `CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA` |
-| Copywriter ML-DSA account | `CBH332N2XV3TIL72C2G2GD7AC7C6UIFGILOWTQBIIBAM5A7MRJWBGQ7N` |
+| Auction contract | `CB6BWDXM56RQ5VWZQABTVSSNIIGI5P7FSCES44CJWMWU6F2ZBE7XLXXA` |
+| Demo avUSDC (mintable SEP-41) | `CAOVQEQ7RQ2ACJ3WCJKVHFQBCY4GMXQHSTDKTTMWM7T6E3PECG2ETFMK` |
+| Designer ML-DSA account | `CDRUWPBYC44BVANNCAKN3QCODKW3S4OO2AAALLVPFH2LLAQT4HNWZOOJ` |
+| Coder ML-DSA account | `CDKDSMKQLU5PL5KSIFZYQAOONYNIMQQ2ZKWQGQQL7IEB2UY5D5HGNGOH` |
+| Copywriter ML-DSA account | `CARXOWGSR74QDWW5PXUNMYYEHEBERITG24DTIS7RX33YDDH5GT4SH4TI` |
 | Official Testnet USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 | Official Testnet USDC issuer | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
 
-Live demo auction **#2**:
+Live demo auction **#1**, with a BN254 Groth16 validity proof verified on-chain for each sealed bid and each bid authorized by the bidder's ML-DSA-65 contract account:
 
 | Step | Transaction |
 | --- | --- |
-| Create auction | [`38dfb2f4…429ac`](https://stellar.expert/explorer/testnet/tx/38dfb2f4ab0701066bcdb4fa7257e913bf781aba289e1e987613e575452429ac) |
-| Designer sealed bid | [`bf797bcb…0562`](https://stellar.expert/explorer/testnet/tx/bf797bcb39bdaf1b9919a5d362e1bc80e496ed449bd3ec5e4fdacf758a6d0562) |
-| Coder sealed bid | [`c1582d9e…4080`](https://stellar.expert/explorer/testnet/tx/c1582d9eca92d6225d574116b01f1ea760b40e87b8d664bc6ec9f4ebd9fd4080) |
-| Copywriter sealed bid | [`d4422812…143e`](https://stellar.expert/explorer/testnet/tx/d4422812aad8e1b48099d10244aed752c4c8b9ee229430661302eaa1cc6a143e) |
-| Designer reveal | [`5b0dec19…ea86`](https://stellar.expert/explorer/testnet/tx/5b0dec19dd165f4d6eabd586cb52739f5265fbdfc6a024a03261efc25faeea86) |
-| Coder reveal | [`76bf43db…2251`](https://stellar.expert/explorer/testnet/tx/76bf43dbb4af6ebbc36be541638794bed691fce81869960fc10aa40c7a7b2251) |
-| Copywriter reveal | [`fb538002…b477`](https://stellar.expert/explorer/testnet/tx/fb538002e9e2fd26a5c5c2c9177ca9680945b8bd4330ca7c6dc90d291f54b477) |
-| Clear / settle | [`7655d454…dcfc`](https://stellar.expert/explorer/testnet/tx/7655d4544c7d95835c7566fb70396626038aa61d7155dbec86f57c513fabdcfc) |
+| Create auction | [`2e8de12c…f6b5`](https://stellar.expert/explorer/testnet/tx/2e8de12c7ecd402d8dfe55c2d53a367e2792d417a77629a6777ddf7faa10f6b5) |
+| Designer sealed bid | [`587e73dc…cb49`](https://stellar.expert/explorer/testnet/tx/587e73dc3fb7d38fd3b54e4ce425da891970a7f175e4e3c59fb48ce71b7dcb49) |
+| Coder sealed bid | [`b15a41de…68fe`](https://stellar.expert/explorer/testnet/tx/b15a41de368424e8f3707ac088f78483aae4d12d29b6003f16de0df1538568fe) |
+| Copywriter sealed bid | [`83662e79…afea`](https://stellar.expert/explorer/testnet/tx/83662e79c322a9e5c84acd3aab474a18b7e12ec3d7d274e2405a4abd827aafea) |
+| Designer reveal | [`8e832b76…f1ae`](https://stellar.expert/explorer/testnet/tx/8e832b7602fdfacca9683dc1b40248813fc0f12aa692db70f0d4efde7592f1ae) |
+| Coder reveal | [`3d0a5517…b08b`](https://stellar.expert/explorer/testnet/tx/3d0a55176125c78d94160bd732e2ee35b1e347f9f4efb11d0d4af743496ab08b) |
+| Copywriter reveal | [`2501c8b6…81fb`](https://stellar.expert/explorer/testnet/tx/2501c8b6afd93b877ceef04e84d61a13942cfdc15a297844545fa082a70b81fb) |
+| Clear / settle | [`c1868cad…339a`](https://stellar.expert/explorer/testnet/tx/c1868cad1de9df5e661cbb52adcb6e9be214eac9b8ac9a181e5e3c58b9fc339a) |
 
-Winner: `CCDPRRGVGDVOLFU3UHWRHN3NPZVFU57DRF2IIBFAULPAJA4D4ONPRYVA` (coder), paid `310000000` base units (31.000 avUSDC).
+Winner: `CDKDSMKQLU5PL5KSIFZYQAOONYNIMQQ2ZKWQGQQL7IEB2UY5D5HGNGOH` (coder), paid `310000000` base units (31.000 avUSDC).
 
 Deploy, mint, and x402 settlement hashes are in [`deployments/testnet.json`](deployments/testnet.json) and [`deployments/demo-run.json`](deployments/demo-run.json). The demo uses mintable `avUSDC` so Friendbot-funded accounts can run without the Circle faucet. The auction contract accepts any SEP-41 token, including the official USDC SAC.
 
 Explorers:
 
-- [Auction](https://stellar.expert/explorer/testnet/contract/CAKLPDQ5YMY4QF54IGC5W3PSWLEAHFXG7JMBN76OMHJ5OP63LVF3Y67C)
-- [Demo USDC](https://stellar.expert/explorer/testnet/contract/CA2ZSGPDNWXXRT6A7ZPBV3VOJRLIMA7AHKP37WR5LXC4EG4L7TRNARCP)
-- [Settlement](https://stellar.expert/explorer/testnet/tx/7655d4544c7d95835c7566fb70396626038aa61d7155dbec86f57c513fabdcfc)
+- [Auction](https://stellar.expert/explorer/testnet/contract/CB6BWDXM56RQ5VWZQABTVSSNIIGI5P7FSCES44CJWMWU6F2ZBE7XLXXA)
+- [Demo USDC](https://stellar.expert/explorer/testnet/contract/CAOVQEQ7RQ2ACJ3WCJKVHFQBCY4GMXQHSTDKTTMWM7T6E3PECG2ETFMK)
+- [Settlement](https://stellar.expert/explorer/testnet/tx/c1868cad1de9df5e661cbb52adcb6e9be214eac9b8ac9a181e5e3c58b9fc339a)
 
 ## How to run
 
