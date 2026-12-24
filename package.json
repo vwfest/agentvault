@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Sealed-bid AI agent marketplace with post-quantum security on Stellar",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "workspaces": [
     "packages/*",
     "apps/*"
