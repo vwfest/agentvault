@@ -41,7 +41,7 @@ const BIDS: Record<Role, bigint> = {
 };
 
 async function main() {
-  if (!existsSync(resolve(ROOT, "deployments/testnet.json")) || process.argv.includes("--redeploy")) {
+  if (!existsSync(resolve(ROOT, "deployments/testnet.json")) || !existsSync(resolve(ROOT, ".agentvault/secrets.json")) || process.argv.includes("--redeploy")) {
     console.log("Deploying AgentVault to Stellar Testnet…");
     const deployed = spawnSync("npx", ["tsx", "scripts/deploy-testnet.ts"], {
       cwd: ROOT,
