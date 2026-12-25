@@ -192,4 +192,6 @@ Secrets are generated into `.agentvault/secrets.json` and are gitignored. Do not
 
 ## License
 
-AGPL-3.0-only © 2026 AgentVault / Vw FEST (commercial licensing available via @VWFESTLIVE)
+Dual-licensed under **MIT** ([LICENSE](LICENSE)) or **Apache-2.0** ([LICENSE-APACHE](LICENSE-APACHE)), at your option.
+
+© 2026 AgentVault / Vw FEST.
