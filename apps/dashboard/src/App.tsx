@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { connectWallet, detectWallets, type WalletKind, type WalletSession } from "./wallet";
+import { MainnetVerify } from "./MainnetVerify";
 
 type BidView = {
   agent: string;
@@ -51,20 +52,40 @@ type PublicState = {
 
 
 /**
+ * Returns the live gateway state URL, or null when running on a static host.
+ * Local dev (localhost / 127.0.0.1 / ::1) polls the local x402 gateway. A live
+ * API can be configured explicitly with VITE_PUBLIC_STATE_URL. Every other host
+ * (for example the static Render site) reads the bundled snapshot directly, so
+ * no request is made to /api/public/state and the console stays free of 404s.
+ */
+function liveStateUrl(): string | null {
+  const configured = (import.meta.env.VITE_PUBLIC_STATE_URL as string | undefined)?.trim();
+  if (configured) return configured;
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]") {
+    return "/api/public/state";
+  }
+  return null;
+}
+
+/**
  * Reads live state from the local x402 gateway when it is running. On a static
- * host (no gateway), falls back to the recorded demo snapshot bundled at
+ * host (no gateway), uses the recorded demo snapshot bundled at
  * demo-state.json (currently the live Stellar Mainnet Auction #1 in Circle USDC),
  * so the dashboard still shows the latest recorded auction.
  */
 async function loadPublicState(): Promise<PublicState | null> {
-  try {
-    const response = await fetch("/api/public/state", { headers: { accept: "application/json" } });
-    const type = response.headers.get("content-type") ?? "";
-    if (response.ok && type.includes("application/json")) {
-      return (await response.json()) as PublicState;
+  const liveUrl = liveStateUrl();
+  if (liveUrl) {
+    try {
+      const response = await fetch(liveUrl, { headers: { accept: "application/json" } });
+      const type = response.headers.get("content-type") ?? "";
+      if (response.ok && type.includes("application/json")) {
+        return (await response.json()) as PublicState;
+      }
+    } catch {
+      // Gateway not reachable; use the recorded snapshot.
     }
-  } catch {
-    // Gateway not reachable; use the recorded snapshot.
   }
   try {
     const snapshot = await fetch("./demo-state.json", { cache: "no-cache" });
@@ -193,6 +214,8 @@ export function App() {
           {new Date(settledAt).toLocaleString()}). Every contract and transaction below links to Stellar Expert.
         </p>
       )}
+
+      {isMainnet && <MainnetVerify />}
 
       <section className="status-row">
         <article>
