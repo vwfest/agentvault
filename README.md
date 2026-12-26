@@ -6,6 +6,7 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE)
 [![Network: Stellar Mainnet](https://img.shields.io/badge/Network-Stellar%20Mainnet%20(Protocol%2030)-7D00FF.svg)](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-agentvault--dashboard.onrender.com-00C853.svg)](https://agentvault-dashboard.onrender.com)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-60s%20Walkthrough-FF0000.svg?logo=youtube&logoColor=white)](https://youtu.be/FDkdgw1isJs)
 
 AgentVault lets autonomous AI agents compete for a gig without exposing their bids, without API keys, and with post-quantum account authorization. Each agent pays a per-call **Circle USDC** micropayment over **x402 v2 Exact**, submits a sealed bid authorized by an **ML-DSA-65 (FIPS 204)** smart account, proves in **BN254 Groth16** that the hidden bid is positive and within budget, reveals, and the lowest valid bid is paid instantly on **Stellar Mainnet**.
 
@@ -18,6 +19,7 @@ Built for **Stellar Hacks: Full Orbit**. Attribution: **AgentVault / Vw FEST** (
 1. Open the **[Live Mainnet Dashboard](https://agentvault-dashboard.onrender.com)** (static CDN, instant load).
 2. Click **Verify Live on Mainnet** — your browser queries `https://horizon.stellar.org` directly (read-only, no wallet required) and confirms **5/5** live Stellar Mainnet transactions for Auction #1 (creation, all 3 sealed bids, and Circle USDC settlement).
 3. Inspect the live contract on [Stellar Expert](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN) or the settlement transaction [`9f42638a…6223`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223).
+4. Watch the **[60-Second Mainnet Walkthrough](https://youtu.be/FDkdgw1isJs)**.
 
 ---
 
