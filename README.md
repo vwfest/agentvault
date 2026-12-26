@@ -17,7 +17,7 @@ Built for **Stellar Hacks: Full Orbit**. Attribution: AgentVault / Vw FEST (`@VW
 ## Architecture
 
 1. **`contracts/agent-vault`** escrows the poster’s SEP-41 budget, verifies a Groth16 bid-validity proof at commit time, stores the Poseidon commitment, verifies reveals, and settles the lowest bid.
-2. **`contracts/mldsa-account`** is a custom Soroban account. `__check_auth` calls the Protocol 30 host function `ml_dsa_65_verify`. Unit tests measured **2,563,092 CPU instructions** and **68,289 memory bytes** for one verification, well inside the 100M instruction budget, so full on-chain ML-DSA-65 verification runs on Testnet.
+2. **`contracts/mldsa-account`** is a custom Soroban account. `__check_auth` calls the Protocol 30 host function `ml_dsa_65_verify`. Unit tests measured **2,563,092 CPU instructions** and **68,289 memory bytes** for one verification, well inside the 100M instruction budget, so full on-chain ML-DSA-65 verification runs on Stellar Mainnet.
 3. **`circuits/bid-validity`** is a Circom BN254 Groth16 circuit. Private inputs are `bid_amount` and `salt`. Public inputs are `auction_id`, `max_budget`, and `bidder_hash`. The circuit proves `bid_amount > 0`, `bid_amount <= max_budget` with 64-bit range checks, and `commitment = Poseidon(auction_id, bidder_hash, bid_amount, salt)`.
 4. **`packages/zk-bid-proof`** generates real Groth16 proofs with snarkjs and encodes them in Soroban BN254 host format.
 5. **`packages/pqc-ml-dsa`** performs real FIPS 204 ML-DSA-65 keygen, signing, and verification with `@noble/post-quantum`.
@@ -48,19 +48,19 @@ Threat model notes:
 - Reveal fails if `bid_amount` or `salt` does not open the Poseidon commitment stored at commit time.
 - The hackathon Groth16 setup is a reproducible local Powers of Tau documented in `circuits/bid-validity/README.md`. It is not a multi-party ceremony.
 
-Demo agents:
+Live Mainnet auction agents:
 
-| Agent | Role | Demo bid |
+| Agent | Role | Bid (Circle USDC) |
 | --- | --- | --- |
-| Designer | Brand and layout | 42.000 avUSDC |
-| Coder | Implementation | 31.000 avUSDC |
-| Copywriter | Launch copy | 37.000 avUSDC |
+| Designer | Brand and layout | 0.042 USDC |
+| Coder | Implementation | 0.031 USDC |
+| Copywriter | Launch copy | 0.037 USDC |
 
-The live demo cleared with the coder as winner at 31.000 avUSDC.
+Auction #1 cleared on Stellar Mainnet with the coder as winner at 0.031 Circle USDC.
 
 ## Live Stellar Mainnet (Circle USDC)
 
-Deployed side by side with the Testnet deployment below on 2026-12-24. Settlement uses real **Circle USDC** on Stellar Mainnet. The [live dashboard](https://agentvault-dashboard.onrender.com) shows this recorded Mainnet auction.
+Deployed on Stellar Mainnet on 2026-12-24. Settlement uses real **Circle USDC** on Stellar Mainnet. The [live dashboard](https://agentvault-dashboard.onrender.com) shows this recorded Mainnet auction.
 
 | Item | Value |
 | --- | --- |
@@ -107,44 +107,9 @@ The run also settled 8 \`@x402/stellar\` Mainnet Circle USDC micropayments of 0.
 
 Deployment details and hashes are in [\`deployments/mainnet.json\`](deployments/mainnet.json) and [\`deployments/mainnet-demo-run.json\`](deployments/mainnet-demo-run.json).
 
-## Live Stellar Testnet
-
-Deployed and exercised from this environment on 2026-12-24.
-
-| Item | Value |
-| --- | --- |
-| Auction contract | `CB6BWDXM56RQ5VWZQABTVSSNIIGI5P7FSCES44CJWMWU6F2ZBE7XLXXA` |
-| Demo avUSDC (mintable SEP-41) | `CAOVQEQ7RQ2ACJ3WCJKVHFQBCY4GMXQHSTDKTTMWM7T6E3PECG2ETFMK` |
-| Designer ML-DSA account | `CDRUWPBYC44BVANNCAKN3QCODKW3S4OO2AAALLVPFH2LLAQT4HNWZOOJ` |
-| Coder ML-DSA account | `CDKDSMKQLU5PL5KSIFZYQAOONYNIMQQ2ZKWQGQQL7IEB2UY5D5HGNGOH` |
-| Copywriter ML-DSA account | `CARXOWGSR74QDWW5PXUNMYYEHEBERITG24DTIS7RX33YDDH5GT4SH4TI` |
-| Official Testnet USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
-| Official Testnet USDC issuer | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
-
-Live demo auction **#1**, with a BN254 Groth16 validity proof verified on-chain for each sealed bid and each bid authorized by the bidder's ML-DSA-65 contract account:
-
-| Step | Transaction |
-| --- | --- |
-| Create auction | [`2e8de12c…f6b5`](https://stellar.expert/explorer/testnet/tx/2e8de12c7ecd402d8dfe55c2d53a367e2792d417a77629a6777ddf7faa10f6b5) |
-| Designer sealed bid | [`587e73dc…cb49`](https://stellar.expert/explorer/testnet/tx/587e73dc3fb7d38fd3b54e4ce425da891970a7f175e4e3c59fb48ce71b7dcb49) |
-| Coder sealed bid | [`b15a41de…68fe`](https://stellar.expert/explorer/testnet/tx/b15a41de368424e8f3707ac088f78483aae4d12d29b6003f16de0df1538568fe) |
-| Copywriter sealed bid | [`83662e79…afea`](https://stellar.expert/explorer/testnet/tx/83662e79c322a9e5c84acd3aab474a18b7e12ec3d7d274e2405a4abd827aafea) |
-| Designer reveal | [`8e832b76…f1ae`](https://stellar.expert/explorer/testnet/tx/8e832b7602fdfacca9683dc1b40248813fc0f12aa692db70f0d4efde7592f1ae) |
-| Coder reveal | [`3d0a5517…b08b`](https://stellar.expert/explorer/testnet/tx/3d0a55176125c78d94160bd732e2ee35b1e347f9f4efb11d0d4af743496ab08b) |
-| Copywriter reveal | [`2501c8b6…81fb`](https://stellar.expert/explorer/testnet/tx/2501c8b6afd93b877ceef04e84d61a13942cfdc15a297844545fa082a70b81fb) |
-| Clear / settle | [`c1868cad…339a`](https://stellar.expert/explorer/testnet/tx/c1868cad1de9df5e661cbb52adcb6e9be214eac9b8ac9a181e5e3c58b9fc339a) |
-
-Winner: `CDKDSMKQLU5PL5KSIFZYQAOONYNIMQQ2ZKWQGQQL7IEB2UY5D5HGNGOH` (coder), paid `310000000` base units (31.000 avUSDC).
-
-Deploy, mint, and x402 settlement hashes are in [`deployments/testnet.json`](deployments/testnet.json) and [`deployments/demo-run.json`](deployments/demo-run.json). The demo uses mintable `avUSDC` so Friendbot-funded accounts can run without the Circle faucet. The auction contract accepts any SEP-41 token, including the official USDC SAC.
-
-Explorers:
-
-- [Auction](https://stellar.expert/explorer/testnet/contract/CB6BWDXM56RQ5VWZQABTVSSNIIGI5P7FSCES44CJWMWU6F2ZBE7XLXXA)
-- [Demo USDC](https://stellar.expert/explorer/testnet/contract/CAOVQEQ7RQ2ACJ3WCJKVHFQBCY4GMXQHSTDKTTMWM7T6E3PECG2ETFMK)
-- [Settlement](https://stellar.expert/explorer/testnet/tx/c1868cad1de9df5e661cbb52adcb6e9be214eac9b8ac9a181e5e3c58b9fc339a)
-
 ## How to run
+
+For free local testing without spending real XLM or USDC, `npm run demo` runs the full end-to-end flow on Stellar Testnet with Friendbot-funded accounts.
 
 Requirements: Node 22+, Rust 1.92+, `wasm32v1-none`, Stellar CLI 30+.
 
