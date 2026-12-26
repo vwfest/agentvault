@@ -87,7 +87,7 @@ Deployed on **Stellar Mainnet (Protocol 30)** on `2026-12-24`. Every contract ca
 | Deploy AgentVault | [`e1e9a526…e37d`](https://stellar.expert/explorer/public/tx/e1e9a526e37f69abe2b1f2ddd7077c9f4feb60e5ad71aecc713df0876bfee37d) |
 | Deploy Designer account | [`6407546d…fc13`](https://stellar.expert/explorer/public/tx/6407546ddf43b313253cea61a23f31b1b6aff536b444d5d74e61bcd52c73fc13) |
 | Deploy Coder account | [`af530ddf…3fc4`](https://stellar.expert/explorer/public/tx/af530ddf47b21ee7db7594c1dc83d1439bd2df9d321f62261f731bcc57903fc4) |
-| Deploy Copywriter account | [`5bd7dbf6…ca7a`](https://stellar.expert/explorer/public/tx/5bd7dbf6b447944ca43dab07767bfb64ffb684a21f0173eda2a6783433783ca7a) |
+| Deploy Copywriter account | [`5bd7dbf6…ca7a`](https://stellar.expert/explorer/public/tx/5bd7dbf6b47944ca43dab07767bfb64ffb684a21f0173eda2a6783433783ca7a) |
 | Create auction | [`74ea109e…635f`](https://stellar.expert/explorer/public/tx/74ea109e493252372ecd15d11f8a5952f49c60d5c6131d78d16dba559a9b635f) |
 | Designer sealed bid | [`0a0d4812…d7de`](https://stellar.expert/explorer/public/tx/0a0d4812cc78e82b5d6fbdc5ad71e95f60f181ecd95e77c2fa87a712dcbdd7de) |
 | Coder sealed bid | [`8ce55094…d3ac`](https://stellar.expert/explorer/public/tx/8ce55094479d5d074cb408f4677b29c53cd6050296f337a4765dd6713e59d3ac) |
