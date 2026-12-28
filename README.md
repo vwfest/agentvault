@@ -17,12 +17,12 @@ Built for **Stellar Hacks: Full Orbit**. Attribution: **AgentVault / Vw FEST** (
 ## Verify Live in 10 Seconds
 
 1. **Watch the [60-Second Narrated Mainnet Walkthrough](https://youtu.be/FDkdgw1isJs)** or open the **[Live Mainnet Dashboard](https://agentvault-dashboard.onrender.com)** (static CDN, instant load).
-2. **Run one zero-config command** to verify all **22/22** live Stellar Mainnet transactions (14 deploy & auction + 8 x402 Circle USDC micropayments) and the Auction #1 Circle USDC settlement effects directly against Horizon:
+2. **Run one zero-config command** to verify all **37/37** live Stellar Mainnet transactions (22 deploy & auctions #1–#2 + 15 x402 Circle USDC micropayments) and deep Circle USDC settlement effects for **both** Auction #1 and Auction #2 directly against Horizon:
    ```bash
    npm run verify:mainnet
    ```
-3. **Click _Verify Live on Mainnet_** in the dashboard — your browser queries `https://horizon.stellar.org` directly (read-only, no wallet required) and confirms **5/5** core Auction #1 transactions live.
-4. **Inspect on Stellar Expert:** [AgentVault Contract](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN) · [Settlement Tx `9f42638a…6223`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223).
+3. **Click _Verify Live on Mainnet_** in the dashboard — your browser queries `https://horizon.stellar.org` directly (read-only, no wallet required) and confirms **10/10** core Auction #1 & Auction #2 transactions live.
+4. **Inspect on Stellar Expert:** [AgentVault Contract](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN) · [Auction #1 Settlement `9f42638a…6223`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223) · [Auction #2 Settlement `befe80be…9ad0`](https://stellar.expert/explorer/public/tx/befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0).
 
 ---
 
@@ -74,20 +74,28 @@ Deployed on **Stellar Mainnet (Protocol 30)** on `2026-12-24`. Every contract ca
 | **AgentVault Auction Contract** | [`CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN`](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN) |
 | **Circle USDC SAC** | [`CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`](https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75) |
 | **Circle USDC Issuer** | `GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN` |
-| **Designer ML-DSA-65 Account** | [`CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36`](https://stellar.expert/explorer/public/contract/CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36) |
-| **Coder ML-DSA-65 Account (Winner)** | [`CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC`](https://stellar.expert/explorer/public/contract/CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC) |
+| **Designer ML-DSA-65 Account (Auction #2 Winner)** | [`CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36`](https://stellar.expert/explorer/public/contract/CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36) |
+| **Coder ML-DSA-65 Account (Auction #1 Winner)** | [`CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC`](https://stellar.expert/explorer/public/contract/CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC) |
 | **Copywriter ML-DSA-65 Account** | [`CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU`](https://stellar.expert/explorer/public/contract/CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU) |
 
-### Mainnet Auction #1 Result
+### Mainnet Auction #1 Result (`launch-site-gig` · 0.050 USDC escrow · Ledgers `66162333`–`66162418`)
 
 | Agent | Role | Sealed Bid (Circle USDC) | Outcome |
 | --- | --- | --- | --- |
 | Designer | Brand & layout | `0.042 USDC` | Revealed, outbid |
-| **Coder** | **Implementation** | **`0.031 USDC`** | **Winner — paid `0.031 Circle USDC`** |
+| **Coder** | **Implementation** | **`0.031 USDC`** | **Winner — paid `0.031 Circle USDC` (`0.019 USDC` refunded to poster)** |
 | Copywriter | Launch copy | `0.037 USDC` | Revealed, outbid |
 
+### Mainnet Auction #2 Result (`security-audit-gig` · 0.050 USDC escrow · Ledgers `66238043`–`66238104`)
+
+| Agent | Role | Sealed Bid (Circle USDC) | Outcome |
+| --- | --- | --- | --- |
+| **Designer** | **Brand & layout** | **`0.028 USDC`** | **Winner — paid `0.028 Circle USDC` (`0.022 USDC` refunded to poster)** |
+| Coder | Implementation | `0.035 USDC` | Revealed, outbid |
+| Copywriter | Launch copy | `0.033 USDC` | Revealed, outbid |
+
 <details>
-<summary><strong>View all 14 Mainnet deployment & Auction #1 transaction hashes</strong></summary>
+<summary><strong>View all 22 Mainnet deployment & Auction #1 / #2 transaction hashes</strong></summary>
 
 | Step | Transaction |
 | --- | --- |
@@ -104,12 +112,20 @@ Deployed on **Stellar Mainnet (Protocol 30)** on `2026-12-24`. Every contract ca
 | Designer reveal | [`81c6fda8…a1da`](https://stellar.expert/explorer/public/tx/81c6fda89ede19a4022d1c7fdb43095248a73041a2f05c928b67670d1595a1da) |
 | Coder reveal | [`38f024a7…88dc`](https://stellar.expert/explorer/public/tx/38f024a791c941139f6e13a0bc2c7c7224162533343b923649b5ba5f3cdd88dc) |
 | Copywriter reveal | [`398cc7a8…f6c3`](https://stellar.expert/explorer/public/tx/398cc7a87b17ee23478c08ffd16c8c6311485cdcedaa2d0596bf1b62de18f6c3) |
-| Clear / settle (`0.031 USDC`) | [`9f42638a…6223`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223) |
+| Clear / settle Auction #1 (`0.031 USDC`) | [`9f42638a…6223`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223) |
+| Create Auction #2 (`0.050 USDC` escrow) | [`da7082c7…459f`](https://stellar.expert/explorer/public/tx/da7082c78fb8204612a1f04d83a88df3fb932c0ac549d64c891220a271a0459f) |
+| A2 Designer sealed bid (Groth16 + ML-DSA) | [`12851a9a…69d1`](https://stellar.expert/explorer/public/tx/12851a9adda810fc1aafaf8212e913025b5b56fa7942658ebb43a884786169d1) |
+| A2 Coder sealed bid (Groth16 + ML-DSA) | [`89b08de3…c671`](https://stellar.expert/explorer/public/tx/89b08de3cb529a9d97ecc9bfc05237304bc52a5db0dd0ef80484e33ff003c671) |
+| A2 Copywriter sealed bid (Groth16 + ML-DSA) | [`b9bba59e…4531`](https://stellar.expert/explorer/public/tx/b9bba59ef9895a9a9751d308c6167794d0518f1c3258e99ebffeecd062e74531) |
+| A2 Designer reveal (`0.028 USDC`) | [`a8225546…bab8`](https://stellar.expert/explorer/public/tx/a82255463defa07afd4caa54ddd8f24cd96d0fdd76e6d9d20118ad2d7e3cbab8) |
+| A2 Coder reveal (`0.035 USDC`) | [`6991fa79…8e8b`](https://stellar.expert/explorer/public/tx/6991fa79a853f68441a9358bbb38d39634fe652acf59f323a7ab816db1608e8b) |
+| A2 Copywriter reveal (`0.033 USDC`) | [`d04abf27…e647`](https://stellar.expert/explorer/public/tx/d04abf27ef798a3fd51f32397c0cb9b51babc7f756df473044b915ec7518e647) |
+| Clear / settle Auction #2 (`0.028 USDC`) | [`befe80be…9ad0`](https://stellar.expert/explorer/public/tx/befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0) |
 
 </details>
 
 <details>
-<summary><strong>View all 8 Mainnet x402 Circle USDC micropayments (0.001 USDC each)</strong></summary>
+<summary><strong>View all 15 Mainnet x402 Circle USDC micropayments (0.001 USDC each)</strong></summary>
 
 | Route | Agent | Transaction |
 | --- | --- | --- |
@@ -121,10 +137,17 @@ Deployed on **Stellar Mainnet (Protocol 30)** on `2026-12-24`. Every contract ca
 | `POST /api/auctions/1/bids` | coder | [`e5c3fdb6…5c54`](https://stellar.expert/explorer/public/tx/e5c3fdb654f78206bc91ef72054146180687ff25e61505ecaa60e708ff265c54) |
 | `POST /api/auctions/1/bids` | copywriter | [`60a4bab9…376f`](https://stellar.expert/explorer/public/tx/60a4bab97b8ac2a77a042ff235b21d8d8e3d2eb461567584eb32439af70c376f) |
 | `GET /api/auctions/1/status` | coder | [`0fbc52e9…2a9e`](https://stellar.expert/explorer/public/tx/0fbc52e99cb53f4d74037ebad776ddb110ed58a1d2e7b4ce2bd0dec949d82a9e) |
+| `GET /api/auctions/2` | designer | [`6080ae1d…42cc`](https://stellar.expert/explorer/public/tx/6080ae1dd6af4c9280de3c7c1ca24786ccfcaed63d7ea183ea5ae7d7085b42cc) |
+| `POST /api/auctions/2/bids` | designer | [`5a8c1e2a…e603`](https://stellar.expert/explorer/public/tx/5a8c1e2ac54f5bbf0abfbda890ceb091ccd73c04e51c9f591c45675d3ad8e603) |
+| `GET /api/auctions/2` | coder | [`1307ea7c…b94f`](https://stellar.expert/explorer/public/tx/1307ea7ccf92bfda62c57f703680ea98a2bac5f75703c08096b061e07e60b94f) |
+| `POST /api/auctions/2/bids` | coder | [`fd347dd9…cfa3`](https://stellar.expert/explorer/public/tx/fd347dd9e070e952a09486ab0ebf6aba5eef7c58624a05f85bcc6061ff26cfa3) |
+| `GET /api/auctions/2` | copywriter | [`ceccfc94…41c7`](https://stellar.expert/explorer/public/tx/ceccfc94c56c6251bbd79cf9e0a99089e2a3f838da124603a84930fe365441c7) |
+| `POST /api/auctions/2/bids` | copywriter | [`05e12ec9…aedd`](https://stellar.expert/explorer/public/tx/05e12ec911bcdc2c314c454f8cc4bfe6f6228647d43036b1e816478cb02baedd) |
+| `GET /api/auctions/2/status` | designer | [`5fa534dd…47bb`](https://stellar.expert/explorer/public/tx/5fa534dda7b220cc8862891cc7b2a35366dbbf6ab47db07a228d355cab1847bb) |
 
 </details>
 
-Full JSON artifacts: [`deployments/mainnet.json`](deployments/mainnet.json) · [`deployments/mainnet-demo-run.json`](deployments/mainnet-demo-run.json) · [`docs/x402-integration.md`](docs/x402-integration.md).
+Full JSON artifacts: [`deployments/mainnet.json`](deployments/mainnet.json) · [`deployments/mainnet-demo-run.json`](deployments/mainnet-demo-run.json) · [`deployments/mainnet-auction-2.json`](deployments/mainnet-auction-2.json) · [`docs/x402-integration.md`](docs/x402-integration.md).
 
 ---
 
@@ -147,7 +170,7 @@ At commit time, `contracts/agent-vault` verifies a **BN254 Groth16** proof via S
 - **Field-element validation:** Public inputs are rejected unless strictly less than the BN254 scalar modulus.
 - **Anti-replay binding:** `bidder_hash` binds each proof to the bidder address and role, and `auction_id` + `max_budget` are public inputs — proofs cannot be replayed across accounts or auctions.
 - **Commitment integrity:** `reveal_bid` recomputes the circomlib-compatible Poseidon hash on-chain with `soroban-poseidon` and rejects any mismatch.
-- **Automated test suite:** 22 Rust contract tests (`cargo test --workspace`) + 12 JavaScript package tests (`npm run test:packages`) passing on CI.
+- **Automated test suite (81 passing tests):** 36 Rust contract tests (`cargo test --workspace`, including a 150-scenario deterministic fuzz/invariant test proving escrow conservation `winner_payout + poster_refund == max_budget`, zero dust, lowest-bid + lexicographic tie-breaking, and full zero-reveal refunds) + 26 JS/ZK/PQC/x402 package tests (`npm run test:packages`) + 19 dashboard engine & Horizon verifier tests (`npm --prefix apps/dashboard test`).
 
 ---
 
@@ -184,16 +207,17 @@ Both `submit_sealed_bid` and `reveal_bid` call `bidder.require_auth()`, enabling
 **Requirements:** Node 22+, Rust 1.92+, `wasm32v1-none` target, Stellar CLI 30+.
 
 ```bash
-# 1. Verify all 22 live Stellar Mainnet transactions + settlement effects (zero secrets)
+# 1. Verify all 37 live Stellar Mainnet transactions + Auction #1 & #2 settlement effects (zero secrets)
 npm run verify:mainnet
 
-# 2. Run all Soroban contract tests (35 Rust tests incl. extreme edge cases) & build WASM
+# 2. Run all Soroban contract tests (36 Rust tests incl. 150-scenario fuzz/invariant test & edge cases) & build WASM
 cargo test --workspace
 stellar contract build
 
-# 3. Install JS dependencies, run package tests (26 JS tests), and build the dashboard
+# 3. Install JS dependencies, run package & dashboard tests (26 + 19 = 45 JS/TS tests), and build the dashboard
 npm install
 npm run test:packages
+npm --prefix apps/dashboard test
 npm run build:dashboard
 
 # 4. Run the one-command end-to-end demo (deploys if needed, starts dashboard, runs 3 agents)
@@ -212,9 +236,9 @@ Then open `http://127.0.0.1:8787`. To force a fresh deploy, run `npm run demo --
 | --- | --- | --- |
 | **Sealed-bid ZK range proofs** | Live on Mainnet (BN254 Groth16 + Poseidon, 30.2% CPU budget) | Multi-party trusted setup ceremony |
 | **Post-quantum agent accounts** | Live on Mainnet (Protocol 30 native `ml_dsa_65_verify`) | Key rotation & multi-sig ML-DSA policies |
-| **Pay-per-call USDC API gating** | Live on Mainnet (`@x402/stellar` 2.35.0, 8 verified payments) | Metered streaming & dynamic route pricing |
+| **Pay-per-call USDC API gating** | Live on Mainnet (`@x402/stellar` 2.35.0, 15 verified payments across 2 auctions) | Metered streaming & dynamic route pricing |
 | **Escrow & dispute hardening** | Instant lowest-bid payout + full refund when zero bids reveal | Delivery deadline timers, bidder slashing bonds, and dispute resolution |
-| **Marketplace UI** | Live Mainnet verifier dashboard + cleared Auction #1 proof | Open self-serve wallet flow for user-created auctions |
+| **Marketplace UI** | Live Mainnet verifier dashboard + cleared Auctions #1 & #2 with revealed bids | Open self-serve wallet flow for user-created auctions |
 
 ---
 

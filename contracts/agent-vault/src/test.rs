@@ -951,3 +951,198 @@ fn verify_bid_proof_rejects_zero_and_corrupted_g1_g2_bytes() {
     let wrong_binding = client.compute_bidder_hash(&bidder, &symbol_short!("designer"));
     assert!(!client.verify_bid_proof(&proven.proof, &proven.commitment, &id, &budget, &wrong_binding));
 }
+
+#[test]
+fn fuzz_randomized_auction_escrow_conservation_and_winner_invariants() {
+    let (env, client, _admin, token_addr, token, token_admin) = setup();
+    let roles = [
+        symbol_short!("designer"),
+        symbol_short!("coder"),
+        symbol_short!("copywrite"),
+    ];
+
+    // Deterministic xorshift64* PRNG for reproducible CI fuzzing across 160 randomized auctions
+    let mut seed: u64 = 0xA6E4_7BA0_17C0_FFEE;
+    let mut next_u64 = || -> u64 {
+        seed ^= seed >> 12;
+        seed ^= seed << 25;
+        seed ^= seed >> 27;
+        seed.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    };
+
+    let mut cleared_count = 0u32;
+    let mut cancelled_count = 0u32;
+    let mut tie_scenarios = 0u32;
+
+    for scenario in 0u64..150 {
+        let base_ts = 10_000 + scenario * 1_000;
+        let commit_deadline = base_ts + 200;
+        let reveal_deadline = base_ts + 400;
+        env.ledger().with_mut(|li| li.timestamp = base_ts);
+
+        let poster = Address::generate(&env);
+        let max_budget: i128 = match scenario % 10 {
+            0 => 1, // minimum valid 1-stroop budget
+            1 => 2, // tiny budget with frequent ties
+            _ => ((next_u64() % 50_000_000) + 10) as i128,
+        };
+        token_admin.mint(&poster, &max_budget);
+
+        let id = client.create_auction(
+            &poster,
+            &token_addr,
+            &max_budget,
+            &commit_deadline,
+            &reveal_deadline,
+            &hash(&env, (scenario & 0xff) as u8),
+        );
+        assert_eq!(token.balance(&client.address), max_budget);
+        assert_eq!(token.balance(&poster), 0);
+
+        let force_tie = scenario % 6 == 0;
+        let num_bidders = if force_tie { ((next_u64() % 2) + 2) as usize } else { ((next_u64() % 3) + 1) as usize };
+        let force_zero_reveal = scenario % 11 == 0;
+        let tied_bid: i128 = ((next_u64() % (max_budget as u64)) + 1) as i128;
+
+        let mut bidders: Vec<(Address, i128, BytesN<32>, Symbol, bool)> = Vec::new();
+        for i in 0..num_bidders {
+            let bidder = Address::generate(&env);
+            let role = roles[(next_u64() as usize) % roles.len()].clone();
+            let bid_amount: i128 = if force_tie && i < 2 {
+                tied_bid
+            } else {
+                match next_u64() % 8 {
+                    0 => 1,
+                    1 => max_budget,
+                    _ => ((next_u64() % (max_budget as u64)) + 1) as i128,
+                }
+            };
+
+            let mut nonce_bytes = [0u8; 32];
+            for b in nonce_bytes.iter_mut().skip(1) {
+                *b = (next_u64() & 0xff) as u8;
+            }
+            let nonce = BytesN::from_array(&env, &nonce_bytes);
+            let commitment = client.compute_commitment(&id, &bidder, &bid_amount, &nonce, &role);
+
+            // Seed committed sealed bid directly in storage (Groth16 proof verification is covered
+            // by dedicated ZK tests; this fuzz test hammers reveal + settlement invariants at scale)
+            env.as_contract(&client.address, || {
+                let sealed = SealedBid {
+                    auction_id: id,
+                    bidder: bidder.clone(),
+                    bid_commitment: commitment,
+                    encrypted_bid: Bytes::from_slice(&env, &[i as u8; 8]),
+                    mldsa_pubkey_hash: hash(&env, 0x11),
+                    mldsa_sig_hash: hash(&env, 0x22),
+                    revealed: false,
+                    bid_amount: 0,
+                    nonce: BytesN::from_array(&env, &[0u8; 32]),
+                    role: None,
+                };
+                env.storage()
+                    .persistent()
+                    .set(&DataKey::Bid(id, bidder.clone()), &sealed);
+                let mut list: soroban_sdk::Vec<Address> = env
+                    .storage()
+                    .persistent()
+                    .get(&DataKey::Bidders(id))
+                    .unwrap_or_else(|| soroban_sdk::Vec::new(&env));
+                list.push_back(bidder.clone());
+                env.storage().persistent().set(&DataKey::Bidders(id), &list);
+                let mut auction: Auction = env
+                    .storage()
+                    .persistent()
+                    .get(&DataKey::Auction(id))
+                    .unwrap();
+                auction.bid_count += 1;
+                env.storage()
+                    .persistent()
+                    .set(&DataKey::Auction(id), &auction);
+            });
+
+            let will_reveal = if force_zero_reveal {
+                false
+            } else if force_tie && i < 2 {
+                true
+            } else {
+                (next_u64() % 4) != 0
+            };
+            bidders.push((bidder, bid_amount, nonce, role, will_reveal));
+        }
+
+        // Advance to reveal window and reveal selected subset
+        env.ledger().with_mut(|li| li.timestamp = commit_deadline + 1);
+        let mut expected_winner: Option<(Address, i128, Symbol)> = None;
+        let mut revealed_bids_count = 0u32;
+        for (bidder, amount, nonce, role, will_reveal) in &bidders {
+            if *will_reveal {
+                client.reveal_bid(&id, bidder, amount, nonce, role);
+                revealed_bids_count += 1;
+                let better = match &expected_winner {
+                    None => true,
+                    Some((cur_addr, cur_amt, _)) => {
+                        *amount < *cur_amt || (*amount == *cur_amt && bidder < cur_addr)
+                    }
+                };
+                if better {
+                    expected_winner = Some((bidder.clone(), *amount, role.clone()));
+                }
+            }
+        }
+        if force_tie && revealed_bids_count >= 2 {
+            tie_scenarios += 1;
+        }
+
+        // Advance past reveal deadline and clear
+        env.ledger().with_mut(|li| li.timestamp = reveal_deadline + 1);
+        client.clear_auction(&id);
+        let settled = client.get_auction(&id);
+
+        // Invariant 1: Vault escrow is completely drained (zero dust left in contract)
+        assert_eq!(token.balance(&client.address), 0);
+
+        match expected_winner {
+            Some((exp_addr, exp_amt, exp_role)) => {
+                cleared_count += 1;
+                assert_eq!(settled.status, AuctionStatus::Cleared);
+                assert_eq!(settled.winner, Some(exp_addr.clone()));
+                assert_eq!(settled.winning_bid, exp_amt);
+                assert_eq!(settled.winning_role, Some(exp_role));
+                assert_eq!(settled.reveal_count, revealed_bids_count);
+
+                // Invariant 2: Exact escrow conservation (winner_payout + poster_refund == max_budget)
+                let winner_payout = token.balance(&exp_addr);
+                let poster_refund = token.balance(&poster);
+                assert_eq!(winner_payout, exp_amt);
+                assert_eq!(poster_refund, max_budget - exp_amt);
+                assert_eq!(winner_payout + poster_refund, max_budget);
+
+                // Invariant 3: Non-winning bidders receive exactly 0
+                for (bidder, _, _, _, _) in &bidders {
+                    if *bidder != exp_addr {
+                        assert_eq!(token.balance(bidder), 0);
+                    }
+                }
+            }
+            None => {
+                cancelled_count += 1;
+                assert_eq!(settled.status, AuctionStatus::Cancelled);
+                assert_eq!(settled.winner, None);
+                assert_eq!(settled.winning_bid, 0);
+                // Invariant 4: Zero-reveal auction refunds 100% of max_budget to poster
+                assert_eq!(token.balance(&poster), max_budget);
+                for (bidder, _, _, _, _) in &bidders {
+                    assert_eq!(token.balance(bidder), 0);
+                }
+            }
+        }
+
+        // Invariant 5: Double-clear is always rejected
+        assert!(client.try_clear_auction(&id).is_err());
+    }
+
+    assert!(cleared_count > 100);
+    assert!(cancelled_count >= 12);
+    assert!(tie_scenarios >= 20);
+}

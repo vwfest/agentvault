@@ -408,8 +408,8 @@ export function App() {
           <div className="float-card float-c">
             <span className="float-icon ok"><ReceiptIcon /></span>
             <div>
-              <strong>Mainnet Auction #1 Cleared</strong>
-              <span className="muted small">Coder won · 0.031 Circle USDC + 8 x402 calls</span>
+              <strong>2 Mainnet Auctions Cleared</strong>
+              <span className="muted small">A1 Coder 0.031 · A2 Designer 0.028 Circle USDC + 15 x402 calls</span>
             </div>
           </div>
         </div>
@@ -433,9 +433,9 @@ export function App() {
           <small className="muted">of {formatStroops(pool.totalCapStroops)} cap</small>
         </article>
         <article className="kpi-card">
-          <span>Mainnet Auction #{snapshot?.auctionId ?? 1}</span>
-          <strong className="kpi-ok">Settled · 0.031 USDC</strong>
-          <small className="muted">Real Circle USDC on Pubnet</small>
+          <span>Mainnet Auctions #1 &amp; #2</span>
+          <strong className="kpi-ok">2 Settled · 0.059 USDC</strong>
+          <small className="muted">37 verified txs · Circle USDC</small>
         </article>
       </section>
 
@@ -668,7 +668,7 @@ export function App() {
               </div>
 
               <div className="buy-actions">
-                <button type="submit" className="buy-cta">
+                <button type="submit" className="buy-cta" disabled={!parsedAmount.ok || !withinCap}>
                   Execute Sealed-Bid Buy (
                   {parsedAmount.ok ? formatStroops(parsedAmount.stroops) : "USDC"})
                 </button>
@@ -981,7 +981,7 @@ export function App() {
             <div>
               <h2 id="ledger-title">Recent Purchases &amp; Settled Orders</h2>
               <p className="muted small">
-                Mainnet Auction #1 and new simulated orders stay visible. x402 receipts are one tap away.
+                Live Mainnet Auctions #1 &amp; #2 (with all 3 revealed bids each) and simulated orders stay visible.
               </p>
             </div>
             <div className="filter-pills" role="tablist" aria-label="Filter purchases">
@@ -1010,7 +1010,86 @@ export function App() {
             </div>
           </div>
 
-          {orderFilter !== "x402" && (
+
+          {snapshot?.auctions && snapshot.auctions.length > 0 && (
+            <div
+              className="revealed-bids-grid"
+              aria-label="Revealed Mainnet Auction Bids"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                gap: "12px",
+                marginBottom: "14px",
+              }}
+            >
+              {snapshot.auctions.map((auc) => (
+                <div
+                  key={auc.auctionId}
+                  style={{
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    borderRadius: "10px",
+                    padding: "12px 14px",
+                    background: "rgba(255,255,255,0.02)",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                    <strong>
+                      Auction #{auc.auctionId}
+                      {auc.gigTitle ? ` · ${auc.gigTitle}` : ""}
+                    </strong>
+                    <span className="badge ok">Settled · 0.050 USDC escrow</span>
+                  </div>
+                  <ul style={{ listStyle: "none", margin: "0 0 8px", padding: 0, display: "grid", gap: "4px" }}>
+                    {auc.agents.map((b) => {
+                      const isWin = b.bidder === auc.winner;
+                      const label = b.agent.charAt(0).toUpperCase() + b.agent.slice(1);
+                      return (
+                        <li
+                          key={b.agent}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            fontSize: "0.86rem",
+                            fontWeight: isWin ? 600 : 400,
+                          }}
+                        >
+                          <span>
+                            {label} {isWin ? "★ Winner" : "(revealed)"}
+                          </span>
+                          <span>{formatStroops(Number(b.bidAmount ?? 0), "USDC")}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="muted small" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <span>
+                      Poster refund: {formatStroops(Number(auc.refundStroops ?? 0), "USDC")}
+                    </span>
+                    {auc.settlementTx && (
+                      <a
+                        href={explorerTx(auc.settlementTx)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="tx-link"
+                        title={auc.settlementTx}
+                      >
+                        {shortHash(auc.settlementTx)} ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {orderFilter === "sim" && simulatedCount === 0 && (
+            <p className="muted small" style={{ padding: "10px 2px 14px", margin: 0 }}>
+              No simulated orders yet. Use the procurement form above to run a local sealed-bid buy simulation.
+            </p>
+          )}
+
+          {orderFilter !== "x402" && !(orderFilter === "sim" && simulatedCount === 0) && (
             <ul className="order-list">
               {ledger.featured
                 .filter((order) => {

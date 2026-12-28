@@ -34,7 +34,23 @@ export interface PaymentReceipt {
   at: string;
 }
 
+export interface AuctionSnapshot {
+  auctionId: number;
+  gigTitle?: string;
+  maxBudgetStroops?: string;
+  phase: string;
+  winner?: string;
+  winningRole?: string;
+  winningBid?: string;
+  refundStroops?: string;
+  createTx?: string;
+  settlementTx?: string;
+  recordedAt?: string;
+  agents: BidView[];
+}
+
 export interface PublicState {
+  auctions?: AuctionSnapshot[];
   phase: string;
   auctionId: number | null;
   winner?: string;
@@ -560,11 +576,19 @@ export function hydrateBuyingStateFromSnapshot(
   const spentByAgent = new Map<string, number>();
   for (const id of orderedIds) spentByAgent.set(id, 0);
 
-  if (snapshot?.winner && snapshot?.winningBid) {
-    const winStroops = safeStroops(snapshot.winningBid);
-    for (const [id, view] of snapshotAgents.entries()) {
-      if (view.bidder === snapshot.winner) {
-        spentByAgent.set(id, (spentByAgent.get(id) ?? 0) + winStroops);
+  const settledAuctions = snapshot?.auctions?.length
+    ? snapshot.auctions
+    : snapshot?.winner && snapshot?.winningBid
+      ? [{ auctionId: snapshot.auctionId ?? 1, phase: snapshot.phase, winner: snapshot.winner, winningBid: snapshot.winningBid, settlementTx: snapshot.settlementTx, recordedAt: snapshot.recordedAt, agents: snapshot.agents }]
+      : [];
+
+  for (const auc of settledAuctions) {
+    if (auc.winner && auc.winningBid) {
+      const winStroops = safeStroops(auc.winningBid);
+      for (const [id, view] of snapshotAgents.entries()) {
+        if (view.bidder === auc.winner) {
+          spentByAgent.set(id, (spentByAgent.get(id) ?? 0) + winStroops);
+        }
       }
     }
   }
@@ -613,27 +637,30 @@ export function hydrateBuyingStateFromSnapshot(
   const orders: PurchaseOrder[] = [];
   const seenOrderKeys: string[] = [];
 
-  // Primary real Mainnet Auction #1 settlement order
-  if (snapshot?.settlementTx && snapshot?.winningBid) {
+  // Real Mainnet settled auction orders (Auction #2 + Auction #1)
+  for (const auc of settledAuctions) {
+    if (!auc.settlementTx || !auc.winningBid) continue;
     const winnerAgent =
-      agents.find((a) => a.account === snapshot.winner) ?? agents[0];
-    const key = `mainnet-auction-${snapshot.auctionId ?? 1}-${snapshot.settlementTx}`;
+      agents.find((a) => a.account === auc.winner) ?? agents[0];
+    const key = `mainnet-auction-${auc.auctionId}-${auc.settlementTx}`;
+    if (seenOrderKeys.includes(key)) continue;
     seenOrderKeys.push(key);
+    const gigLabel = auc.gigTitle ? ` (${auc.gigTitle})` : "";
     orders.push({
-      id: `mainnet-auction-${snapshot.auctionId ?? 1}`,
+      id: `mainnet-auction-${auc.auctionId}`,
       idempotencyKey: key,
       agentId: winnerAgent.id,
       agentName: winnerAgent.name,
-      itemTitle: `Mainnet Auction #${snapshot.auctionId ?? 1} · Sealed-Bid Procurement`,
+      itemTitle: `Mainnet Auction #${auc.auctionId}${gigLabel} · Sealed-Bid Procurement`,
       vendor: "AgentVault Soroban Escrow (Circle USDC)",
-      amountStroops: safeStroops(snapshot.winningBid),
+      amountStroops: safeStroops(auc.winningBid),
       mode: "mainnet_verified",
       proofBadge: "BN254 Groth16",
       authBadge: "ML-DSA-65",
       status: "Settled on Mainnet",
-      txHash: snapshot.settlementTx,
-      commitmentPreview: winnerAgent.commitment,
-      createdAt: snapshot.recordedAt ?? "2026-12-24T09:12:30.722Z",
+      txHash: auc.settlementTx,
+      commitmentPreview: auc.agents?.find((x) => x.bidder === auc.winner)?.commitment ?? winnerAgent.commitment,
+      createdAt: auc.recordedAt ?? "2026-12-24T09:12:30.722Z",
     });
   }
 

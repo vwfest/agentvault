@@ -1,0 +1,131 @@
+{
+  "network": "stellar:pubnet",
+  "rpcUrl": "https://mainnet.sorobanrpc.com",
+  "horizonUrl": "https://horizon.stellar.org",
+  "gigTitle": "security-audit-gig",
+  "vault": "CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN",
+  "token": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+  "tokenAsset": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  "mldsaAccounts": {
+    "designer": "CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36",
+    "coder": "CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC",
+    "copywriter": "CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU"
+  },
+  "bidsStroops": {
+    "designer": "280000",
+    "coder": "350000",
+    "copywriter": "330000"
+  },
+  "sealedTxs": {
+    "designer": "12851a9adda810fc1aafaf8212e913025b5b56fa7942658ebb43a884786169d1",
+    "coder": "89b08de3cb529a9d97ecc9bfc05237304bc52a5db0dd0ef80484e33ff003c671",
+    "copywriter": "b9bba59ef9895a9a9751d308c6167794d0518f1c3258e99ebffeecd062e74531"
+  },
+  "revealTxs": {
+    "designer": "a82255463defa07afd4caa54ddd8f24cd96d0fdd76e6d9d20118ad2d7e3cbab8",
+    "coder": "6991fa79a853f68441a9358bbb38d39634fe652acf59f323a7ab816db1608e8b",
+    "copywriter": "d04abf27ef798a3fd51f32397c0cb9b51babc7f756df473044b915ec7518e647"
+  },
+  "zkProofs": {
+    "designer": {
+      "proofHash": "9871fd13b357a889178932b3638c56ccd98bf433b407d6338589d8a4fbf21b84",
+      "commitment": "0bfca88d4f4c69e3e4a842766b5e26c2afc40770e118530dac5942ddb0add133",
+      "verifiedOnChain": true,
+      "mldsaAuthEntriesSigned": 1
+    },
+    "coder": {
+      "proofHash": "a55d7d7ec3110492c3a9d24fb1e8ea68d76ef411c71a71866121f2bd65e900bb",
+      "commitment": "1c84f482c0a80b46966f1b5858928c160ad7921a3214fcb1e2e08d44e6e95339",
+      "verifiedOnChain": true,
+      "mldsaAuthEntriesSigned": 1
+    },
+    "copywriter": {
+      "proofHash": "57a00ae7c87c762418afae944c9de7c909faa30834b283ec8e9821a55ea6f4f9",
+      "commitment": "1535734d4b350b9682cf199311c9d874fe01e03874576a740692da5935a126fb",
+      "verifiedOnChain": true,
+      "mldsaAuthEntriesSigned": 1
+    }
+  },
+  "x402": {
+    "network": "stellar:pubnet",
+    "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    "priceStroops": "10000",
+    "payTo": "CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC",
+    "payments": [
+      {
+        "route": "GET /api/auctions/2",
+        "agent": "designer",
+        "txHash": "6080ae1dd6af4c9280de3c7c1ca24786ccfcaed63d7ea183ea5ae7d7085b42cc"
+      },
+      {
+        "route": "POST /api/auctions/2/bids",
+        "agent": "designer",
+        "txHash": "5a8c1e2ac54f5bbf0abfbda890ceb091ccd73c04e51c9f591c45675d3ad8e603"
+      },
+      {
+        "route": "GET /api/auctions/2",
+        "agent": "coder",
+        "txHash": "1307ea7ccf92bfda62c57f703680ea98a2bac5f75703c08096b061e07e60b94f"
+      },
+      {
+        "route": "POST /api/auctions/2/bids",
+        "agent": "coder",
+        "txHash": "fd347dd9e070e952a09486ab0ebf6aba5eef7c58624a05f85bcc6061ff26cfa3"
+      },
+      {
+        "route": "GET /api/auctions/2",
+        "agent": "copywriter",
+        "txHash": "ceccfc94c56c6251bbd79cf9e0a99089e2a3f838da124603a84930fe365441c7"
+      },
+      {
+        "route": "POST /api/auctions/2/bids",
+        "agent": "copywriter",
+        "txHash": "05e12ec911bcdc2c314c454f8cc4bfe6f6228647d43036b1e816478cb02baedd"
+      },
+      {
+        "route": "GET /api/auctions/2/status",
+        "agent": "designer",
+        "txHash": "5fa534dda7b220cc8862891cc7b2a35366dbbf6ab47db07a228d355cab1847bb"
+      }
+    ],
+    "payer": "GBC4LC3NMQCAKY43RW3TETYZ4ZE2VIJNSA7CLRLMEU5NV5UGNIBVDB3I",
+    "facilitator": "GDNUN3KME7QF65GXOERSJUQQSVOU7R2YI5C7QZCE4MLSXV4ZFGQJ2PYN"
+  },
+  "balanceSnapshots": [
+    {
+      "label": "before auction 2",
+      "subentries": 1,
+      "USDC": "0.0990000",
+      "XLM": "13.0352791",
+      "spendableXLM": "11.5352791"
+    },
+    {
+      "label": "after create",
+      "subentries": 1,
+      "USDC": "0.0490000",
+      "XLM": "12.9150227",
+      "spendableXLM": "11.4150227"
+    },
+    {
+      "label": "final",
+      "subentries": 1,
+      "USDC": "0.0710000",
+      "XLM": "12.5046996",
+      "spendableXLM": "11.0046996"
+    }
+  ],
+  "poster": "GDNUN3KME7QF65GXOERSJUQQSVOU7R2YI5C7QZCE4MLSXV4ZFGQJ2PYN",
+  "auctionId": 2,
+  "createTx": "da7082c78fb8204612a1f04d83a88df3fb932c0ac549d64c891220a271a0459f",
+  "maxBudgetStroops": "500000",
+  "commitDeadline": 1798481909,
+  "revealDeadline": 1798481999,
+  "clearTx": "befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0",
+  "winner": "CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36",
+  "winningRole": "designer",
+  "winningBidStroops": "280000",
+  "status": "Cleared",
+  "designerMlDsaUsdcBalanceStroops": "280000",
+  "coderMlDsaUsdcBalanceStroops": "460000",
+  "finishedAt": "2026-12-28T18:20:20.564Z"
+}

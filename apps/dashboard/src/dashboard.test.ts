@@ -29,6 +29,7 @@ import {
 import {
   MAINNET_AUCTION_TXS,
   MAINNET_CONTRACT_ID,
+  MAINNET_AUCTION_2_SETTLEMENT_TX,
   MAINNET_SETTLEMENT_TX,
   MAINNET_USDC_SAC,
   fetchMainnetTx,
@@ -362,8 +363,8 @@ test("fetchMainnetTx & verifyAllMainnetTxs: handles 200, 429, 404, 500, bad JSON
     );
   const allOk = await verifyAllMainnetTxs({ fetchImpl: okFetch });
   assert.equal(allOk.allOk, true);
-  assert.equal(allOk.verifiedCount, 5);
-  assert.equal(allOk.totalCount, 5);
+  assert.equal(allOk.verifiedCount, 10);
+  assert.equal(allOk.totalCount, 10);
 
   // 2. Tampered contract ID fails allOk even if txs return 200
   const badContract = await verifyAllMainnetTxs({
@@ -458,11 +459,14 @@ test("hydrateBuyingStateFromSnapshot: loads real Mainnet demo-state.json cleanly
     assert.ok(agent.usdcBalanceStroops > 0);
   }
 
-  // 1 Mainnet auction settlement + 8 real x402 payment receipts = 9 real Mainnet orders
-  assert.equal(state.orders.length, 9);
+  // 2 Mainnet auction settlements + 15 real x402 payment receipts = 17 real Mainnet orders
+  assert.equal(state.orders.length, 17);
   assert.equal(state.orders[0].mode, "mainnet_verified");
-  assert.equal(state.orders[0].txHash, MAINNET_SETTLEMENT_TX);
-  assert.equal(state.orders[0].amountStroops, 310_000);
+  assert.equal(state.orders[0].txHash, MAINNET_AUCTION_2_SETTLEMENT_TX);
+  assert.equal(state.orders[0].amountStroops, 280_000);
+  assert.equal(state.orders[1].mode, "mainnet_verified");
+  assert.equal(state.orders[1].txHash, MAINNET_SETTLEMENT_TX);
+  assert.equal(state.orders[1].amountStroops, 310_000);
 });
 
 test("privacy & brand hygiene: zero personal names, emails, or unrelated brands in dashboard sources", () => {
@@ -515,7 +519,7 @@ test("guided walkthrough: navigates 4 steps cleanly and clamps out-of-bounds ind
 
 test("buildPurchaseConfirmation: produces honest Mainnet vs Interactive Sim confirmation cards", () => {
   const state = hydrateBuyingStateFromSnapshot(demoSnapshot);
-  const mainnetOrder = state.orders[0];
+  const mainnetOrder = state.orders.find((o) => o.txHash === MAINNET_SETTLEMENT_TX) ?? state.orders[0];
   const mainnetConf = buildPurchaseConfirmation(mainnetOrder);
   assert.match(mainnetConf.headline, /Stellar Mainnet/i);
   assert.match(mainnetConf.thankYouNote, /Thank you/i);
@@ -591,13 +595,13 @@ test("dropdowns: toggle opens and closes independently, unknown ids are ignored"
 test("ledger partition: featured keeps Mainnet auction + sims, x402 receipts tuck away with exact total", () => {
   const state = hydrateBuyingStateFromSnapshot(demoSnapshot);
   const part = partitionLedgerOrders(state.orders);
-  assert.equal(part.featured.length, 1);
-  assert.equal(part.featured[0].txHash, MAINNET_SETTLEMENT_TX);
-  assert.equal(part.x402.length, 8);
-  assert.equal(part.x402TotalStroops, 80_000);
+  assert.equal(part.featured.length, 2);
+  assert.ok(part.featured.some((o) => o.txHash === MAINNET_SETTLEMENT_TX));
+  assert.equal(part.x402.length, 15);
+  assert.equal(part.x402TotalStroops, 150_000);
   assert.equal(
     x402ReceiptsSummaryLabel(part),
-    "x402 Micropayment Receipts (8 · 0.008 USDC total)",
+    "x402 Micropayment Receipts (15 · 0.015 USDC total)",
   );
 
   const sim = executeSimulatedPurchase(state, {
@@ -610,9 +614,9 @@ test("ledger partition: featured keeps Mainnet auction + sims, x402 receipts tuc
   assert.equal(sim.ok, true);
   if (sim.ok) {
     const next = partitionLedgerOrders(sim.state.orders);
-    assert.equal(next.featured.length, 2);
+    assert.equal(next.featured.length, 3);
     assert.equal(next.featured[0].mode, "interactive_sim");
-    assert.equal(next.x402.length, 8);
+    assert.equal(next.x402.length, 15);
   }
 
   const empty = partitionLedgerOrders([]);

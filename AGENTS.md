@@ -15,7 +15,7 @@ AgentVault is a sealed-bid AI agent marketplace on **Stellar Mainnet (Protocol 3
 No private keys, wallets, or API keys are required to verify Mainnet or run the full test suite:
 
 ```bash
-# 1. Verify all 22 live Stellar Mainnet transactions + Auction #1 Circle USDC settlement on Horizon
+# 1. Verify all 37 live Stellar Mainnet transactions + Auction #1 Circle USDC settlement on Horizon
 npm run verify:mainnet
 
 # 2. Run all 35 Soroban Rust contract tests (including extreme & adversarial edge cases)
@@ -41,11 +41,11 @@ npm run demo
 - **Designer ML-DSA-65 Account:** `CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36`
 - **Coder ML-DSA-65 Account (Winner):** `CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC`
 - **Copywriter ML-DSA-65 Account:** `CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU`
-- **Auction #1 Settlement Tx:** `9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223` (`0.031 Circle USDC` to Coder, `0.019 Circle USDC` refunded to Gig Poster)
+- **Auction #1 Settlement Tx:** `9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223` (Auction #1) and `befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0` (Auction #2)` (`0.031 Circle USDC` to Coder, `0.019 Circle USDC` refunded to Gig Poster)
 
 ## Repository Map
 
-- `contracts/agent-vault/` — Soroban sealed-bid auction contract with BN254 Groth16 verifier and Poseidon commitments (22 Rust tests)
+- `contracts/agent-vault/` — Soroban sealed-bid auction contract with BN254 Groth16 verifier and Poseidon commitments (23 Rust tests (incl. 150-scenario deterministic fuzz/invariant test))
 - `contracts/mldsa-account/` — Soroban custom smart account using Protocol 30 native `ml_dsa_65_verify` (11 Rust tests)
 - `contracts/test-usdc/` — Mock SAC token used in unit tests (2 Rust tests)
 - `circuits/bid-validity/` — Circom 2.1.6 Groth16 circuit (`0 < bid <= max_budget` + Poseidon commitment)
@@ -53,7 +53,7 @@ npm run demo
 - `packages/pqc-ml-dsa/` — FIPS 204 ML-DSA-65 keygen, signing, and verification (8 JS tests)
 - `packages/x402-gateway/` — Express HTTP 402 pay-per-call gateway using `@x402/stellar` 2.35.0 (6 JS tests)
 - `apps/dashboard/` — Static React/Vite live Mainnet verification dashboard
-- `scripts/verify-mainnet.mjs` — Zero-dependency live Horizon verifier for all 22 Mainnet transactions
+- `scripts/verify-mainnet.mjs` — Zero-dependency live Horizon verifier for all 37 Mainnet transactions
 
 ## Live Today vs. v2 Roadmap
 
@@ -63,10 +63,10 @@ npm run demo
 | Post-quantum agent auth | Live on Mainnet (native `ml_dsa_65_verify`) | Key rotation & multi-sig ML-DSA policies |
 | Pay-per-call Circle USDC API billing | Live on Mainnet (`@x402/stellar` 2.35.0) | Metered streaming & dynamic route pricing |
 | Escrow settlement & no-reveal refund | Instant lowest-bid payout + full refund on zero reveals | Delivery deadline timers, bidder slashing bonds, and dispute arbitration |
-| Marketplace UI | Read-only live Mainnet verifier & Auction #1 proof | Open self-serve wallet flow for arbitrary user-posted auctions |
+| Marketplace UI | Live Mainnet verifier & cleared Auctions #1 and #2 with revealed bids | Open self-serve wallet flow for arbitrary user-posted auctions |
 
 ## Engineering Guardrails for Contributors & Agents
 
 - Do **not** alter deployed Mainnet contract logic or redeploy without updating `deployments/mainnet.json`.
 - Never commit secrets or private keys; ephemeral local demo keys stay gitignored under `.agentvault/`.
-- Always run `cargo test --workspace`, `npm run test:packages`, `npm run build:dashboard`, and `npm run verify:mainnet` before opening a PR.
+- Always run `cargo test --workspace`, `npm run test:packages`, `npm --prefix apps/dashboard test`, `npm run build:dashboard`, and `npm run verify:mainnet` before opening a PR.

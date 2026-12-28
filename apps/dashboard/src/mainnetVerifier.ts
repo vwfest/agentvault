@@ -13,6 +13,9 @@ export const MAINNET_USDC_SAC =
 export const MAINNET_SETTLEMENT_TX =
   "9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223" as const;
 
+export const MAINNET_AUCTION_2_SETTLEMENT_TX =
+  "befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0" as const;
+
 export const HORIZON_MAINNET_URL = "https://horizon.stellar.org";
 
 export interface MainnetTxEntry {
@@ -42,8 +45,28 @@ export const MAINNET_AUCTION_TXS: readonly MainnetTxEntry[] = [
     hash: "02050ce493c6ee649822acee0730e079c0ffc0f5cd4755699a50ea16293754b8",
   },
   {
-    label: "Settlement (Circle USDC)",
+    label: "Auction #1 settlement (0.031 USDC)",
     hash: MAINNET_SETTLEMENT_TX,
+  },
+  {
+    label: "Auction #2 creation",
+    hash: "da7082c78fb8204612a1f04d83a88df3fb932c0ac549d64c891220a271a0459f",
+  },
+  {
+    label: "A2 Designer sealed bid",
+    hash: "12851a9adda810fc1aafaf8212e913025b5b56fa7942658ebb43a884786169d1",
+  },
+  {
+    label: "A2 Coder sealed bid",
+    hash: "89b08de3cb529a9d97ecc9bfc05237304bc52a5db0dd0ef80484e33ff003c671",
+  },
+  {
+    label: "A2 Copywriter sealed bid",
+    hash: "b9bba59ef9895a9a9751d308c6167794d0518f1c3258e99ebffeecd062e74531",
+  },
+  {
+    label: "Auction #2 settlement (0.028 USDC)",
+    hash: MAINNET_AUCTION_2_SETTLEMENT_TX,
   },
 ] as const;
 

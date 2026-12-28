@@ -39,17 +39,27 @@
     "mldsa_copywriter": "5bd7dbf6b47944ca43dab07767bfb64ffb684a21f0173eda2a6783433783ca7a",
     "createX402Payer": "ce0ac2ecd7d322d7a393de2396a23927f267c3d4650a14c6d787b31369689d72",
     "createAuction": "74ea109e493252372ecd15d11f8a5952f49c60d5c6131d78d16dba559a9b635f",
-    "clearAuction": "9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223"
+    "clearAuction": "9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223",
+    "createAuction2": "da7082c78fb8204612a1f04d83a88df3fb932c0ac549d64c891220a271a0459f",
+    "clearAuction2": "befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0"
   },
   "wasmHashes": {
     "agentVault": "dc6d0546fce30d5b24ed47fa300db6a441403a7e56ec593aefb690c6c4efce2e",
     "mldsaAccount": "737d628f2fc3493ebf58fa5e854fce60247dca31c1d3af09bfaefcc2b207de91"
   },
-  "auctionId": 1,
+  "auctionId": 2,
   "lastDemo": "deployments/mainnet-demo-run.json",
   "notes": [
     "Side-by-side Stellar Mainnet deployment; Testnet deployment files are unchanged.",
     "Settlement uses real Circle USDC on Stellar Mainnet.",
     "Private keys live only outside the repository."
-  ]
+  ],
+  "auctions": [
+    1,
+    2
+  ],
+  "auctionRuns": {
+    "auction1": "deployments/mainnet-demo-run.json",
+    "auction2": "deployments/mainnet-auction-2.json"
+  }
 }
