@@ -1,63 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
 import { connectWallet, detectWallets, type WalletKind, type WalletSession } from "./wallet";
 import { MainnetVerify } from "./MainnetVerify";
+import { shortHash } from "./mainnetVerifier";
+import {
+  DEFAULT_PRESET,
+  GUIDED_WALKTHROUGH_STEPS,
+  PROCUREMENT_PRESETS,
+  applyPreset,
+  buildPurchaseConfirmation,
+  clampWalkthroughStep,
+  executeSimulatedPurchase,
+  formatStroops,
+  getBudgetUtilizationPct,
+  getMainnetProofSummary,
+  getPoolTotals,
+  getRemainingBudgetStroops,
+  hydrateBuyingStateFromSnapshot,
+  nextWalkthroughStep,
+  parseUsdcToStroops,
+  selectAgent,
+  type BuyingDashboardState,
+  type PublicState,
+  type PurchaseOrder,
+  collapseAllDisclosures,
+  defaultDisclosureState,
+  partitionLedgerOrders,
+  toggleDisclosure,
+  x402ReceiptsSummaryLabel,
+  type DisclosureId,
+  type DisclosureState,
+} from "./buyingEngine";
 
-type BidView = {
-  agent: string;
-  bidder: string;
-  sealed: boolean;
-  revealed: boolean;
-  commitment?: string;
-  mldsaVerified: boolean;
-  zkVerified?: boolean;
-  zkProofHash?: string;
-  bidAmount?: string;
-  role?: string;
-};
-
-type PaymentReceipt = {
-  agent: string;
-  route: string;
-  amount: string;
-  txHash?: string;
-  at: string;
-};
-
-type PublicState = {
-  phase: string;
-  auctionId: number | null;
-  winner?: string;
-  winningBid?: string;
-  settlementTx?: string;
-  agents: BidView[];
-  payments: PaymentReceipt[];
-  notes: string[];
-  staticSnapshot?: boolean;
-  /** "stellar:pubnet" for the Stellar Mainnet snapshot; absent or "stellar:testnet" for Testnet. */
-  network?: string;
-  recordedAt?: string;
-  deployment?: {
-    network?: string;
-    contracts?: {
-      agentVault?: string;
-      testUsdc?: string;
-      usdcSac?: string;
-      mldsaAccounts?: Record<string, string>;
-    };
-    officialUsdcSac?: string;
-    transactions?: Record<string, string>;
-    auctionId?: number;
-  };
-};
-
-
-/**
- * Returns the live gateway state URL, or null when running on a static host.
- * Local dev (localhost / 127.0.0.1 / ::1) polls the local x402 gateway. A live
- * API can be configured explicitly with VITE_PUBLIC_STATE_URL. Every other host
- * (for example the static Render site) reads the bundled snapshot directly, so
- * no request is made to /api/public/state and the console stays free of 404s.
- */
 function liveStateUrl(): string | null {
   const configured = (import.meta.env.VITE_PUBLIC_STATE_URL as string | undefined)?.trim();
   if (configured) return configured;
@@ -68,12 +41,6 @@ function liveStateUrl(): string | null {
   return null;
 }
 
-/**
- * Reads live state from the local x402 gateway when it is running. On a static
- * host (no gateway), uses the recorded demo snapshot bundled at
- * demo-state.json (currently the live Stellar Mainnet Auction #1 in Circle USDC),
- * so the dashboard still shows the latest recorded auction.
- */
 async function loadPublicState(): Promise<PublicState | null> {
   const liveUrl = liveStateUrl();
   if (liveUrl) {
@@ -84,7 +51,7 @@ async function loadPublicState(): Promise<PublicState | null> {
         return (await response.json()) as PublicState;
       }
     } catch {
-      // Gateway not reachable; use the recorded snapshot.
+      // Gateway not reachable; use recorded snapshot.
     }
   }
   try {
@@ -96,31 +63,108 @@ async function loadPublicState(): Promise<PublicState | null> {
   }
 }
 
-const AGENT_META: Record<string, { title: string; blurb: string }> = {
-  designer: { title: "Designer", blurb: "Brand system, layout, visual direction" },
-  coder: { title: "Coder", blurb: "Implementation, contracts, integration" },
-  copywriter: { title: "Copywriter", blurb: "Launch copy, listing, narrative" },
-};
+type OrderFilter = "all" | "mainnet" | "x402" | "sim";
+
+function Chevron() {
+  return (
+    <svg className="disclosure-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 3l8 3.5V12c0 5-3.4 8.2-8 9.5C7.4 20.2 4 17 4 12V6.5L12 3z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8 11V8a4 4 0 118 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ReceiptIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CheckCircleIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8.5 12.2l2.3 2.3 4.8-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function App() {
-  const [state, setState] = useState<PublicState | null>(null);
+  const [snapshot, setSnapshot] = useState<PublicState | null>(null);
+  const [buying, setBuying] = useState<BuyingDashboardState>(() =>
+    hydrateBuyingStateFromSnapshot(null),
+  );
+  const [hydratedOnce, setHydratedOnce] = useState(false);
+
+  // Interactive 4-step guided walkthrough state (non-blocking)
+  const [walkthroughIdx, setWalkthroughIdx] = useState(0);
+
+  // Buy Now form state (preselected with best pick preset)
+  const [itemTitle, setItemTitle] = useState(DEFAULT_PRESET.itemTitle);
+  const [vendor, setVendor] = useState(DEFAULT_PRESET.vendor);
+  const [amountUsdc, setAmountUsdc] = useState(DEFAULT_PRESET.amountUsdc);
+  const [orderNonce, setOrderNonce] = useState(1);
+  const [buyError, setBuyError] = useState<string | null>(null);
+  const [latestConfirmedOrder, setLatestConfirmedOrder] = useState<PurchaseOrder | null>(null);
+
+  // Ledger filter + copy feedback + wallet state
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [wallets, setWallets] = useState<WalletKind[]>([]);
   const [session, setSession] = useState<WalletSession | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
+  const [walletMenuOpen, setWalletMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [disclosures, setDisclosures] = useState<DisclosureState>(() => defaultDisclosureState());
+
+  function onToggleDisclosure(id: DisclosureId, open: boolean) {
+    setDisclosures((prev) => toggleDisclosure(prev, id, open));
+  }
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
         const body = await loadPublicState();
-        if (body && !cancelled) setState(body);
+        if (body && !cancelled) {
+          setSnapshot(body);
+        }
       } catch {
-        // Gateway may still be starting.
+        // Snapshot or gateway may still be loading.
       }
     };
     load();
-    const id = setInterval(load, 2500);
+    const id = setInterval(load, 10_000);
     detectWallets().then(setWallets).catch(() => setWallets([]));
     return () => {
       cancelled = true;
@@ -128,40 +172,136 @@ export function App() {
     };
   }, []);
 
-  const contracts = state?.deployment?.contracts;
-  const networkId = (state?.network ?? state?.deployment?.network ?? "stellar:testnet").toLowerCase();
-  const isMainnet = networkId === "stellar:pubnet" || networkId === "pubnet" || networkId === "mainnet";
-  const explorerNetwork = isMainnet ? "public" : "testnet";
-  const networkLabel = isMainnet ? "Stellar Mainnet" : "Stellar Testnet";
-  const tokenSymbol = isMainnet ? "Circle USDC" : "USDC";
-  const explorer = (id?: string) =>
-    id ? `https://stellar.expert/explorer/${explorerNetwork}/contract/${id}` : undefined;
-  const txExplorer = (hash?: string) =>
-    hash ? `https://stellar.expert/explorer/${explorerNetwork}/tx/${hash}` : undefined;
-  const amount = (value?: string) => formatAmount(value, tokenSymbol);
-  const tokenContract = contracts?.testUsdc ?? contracts?.usdcSac;
-  const settledAt = state?.recordedAt ?? "2026-12-24T07:54:05Z";
-
-  const phaseLabel = useMemo(() => {
-    switch (state?.phase) {
-      case "commit":
-        return "Sealed bidding";
-      case "reveal":
-        return "Reveal window";
-      case "cleared":
-        return "Settled";
-      case "cancelled":
-        return "Refunded";
-      default:
-        return "Waiting for demo";
+  useEffect(() => {
+    if (snapshot && !hydratedOnce) {
+      const hydrated = hydrateBuyingStateFromSnapshot(snapshot);
+      setBuying(hydrated);
+      // Pre-populate the Purchase Confirmed receipt card with real Mainnet Auction #1 settlement
+      const mainnetOrder = hydrated.orders.find((o) => o.mode === "mainnet_verified") ?? null;
+      if (mainnetOrder) setLatestConfirmedOrder(mainnetOrder);
+      setHydratedOnce(true);
     }
-  }, [state?.phase]);
+  }, [snapshot, hydratedOnce]);
+
+  const proof = useMemo(() => getMainnetProofSummary(snapshot), [snapshot]);
+  const pool = useMemo(() => getPoolTotals(buying.agents), [buying.agents]);
+  const selectedAgent = useMemo(
+    () => buying.agents.find((a) => a.id === buying.selectedAgentId) ?? buying.agents[0],
+    [buying.agents, buying.selectedAgentId],
+  );
+
+  const activeStep = GUIDED_WALKTHROUGH_STEPS[clampWalkthroughStep(walkthroughIdx)];
+  const confirmation = useMemo(
+    () => (latestConfirmedOrder ? buildPurchaseConfirmation(latestConfirmedOrder) : null),
+    [latestConfirmedOrder],
+  );
+
+  const parsedAmount = useMemo(() => parseUsdcToStroops(amountUsdc), [amountUsdc]);
+  const selectedRemaining = selectedAgent ? getRemainingBudgetStroops(selectedAgent) : 0;
+  const withinCap =
+    parsedAmount.ok &&
+    selectedAgent != null &&
+    parsedAmount.stroops <= selectedRemaining &&
+    parsedAmount.stroops <= selectedAgent.usdcBalanceStroops;
+  const postOrderRemaining =
+    parsedAmount.ok && withinCap ? selectedRemaining - parsedAmount.stroops : selectedRemaining;
+
+  const filteredOrders = useMemo(() => {
+    return buying.orders.filter((order) => {
+      if (orderFilter === "all") return true;
+      if (orderFilter === "mainnet") {
+        return order.mode === "mainnet_verified" && order.proofBadge === "BN254 Groth16";
+      }
+      if (orderFilter === "x402") {
+        return order.proofBadge === "x402 Micropayment";
+      }
+      return order.mode === "interactive_sim";
+    });
+  }, [buying.orders, orderFilter]);
+
+  const simulatedCount = useMemo(
+    () => buying.orders.filter((o) => o.mode === "interactive_sim").length,
+    [buying.orders],
+  );
+
+  const explorerContract = (id?: string) =>
+    id ? `https://stellar.expert/explorer/${proof.explorerNetwork}/contract/${id}` : undefined;
+  const explorerTx = (hash?: string) =>
+    hash ? `https://stellar.expert/explorer/${proof.explorerNetwork}/tx/${hash}` : undefined;
+
+  async function copyAddress(id: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1600);
+    } catch {
+      setCopiedId(null);
+    }
+  }
+
+  function onSelectPreset(presetId: string) {
+    const res = applyPreset(presetId);
+    if (!res.ok) return;
+    setItemTitle(res.preset.itemTitle);
+    setVendor(res.preset.vendor);
+    setAmountUsdc(res.preset.amountUsdc);
+    setBuying((prev) => ({
+      ...prev,
+      selectedPresetId: res.preset.id,
+      selectedAgentId: res.preset.agentId,
+    }));
+    setBuyError(null);
+    setWalkthroughIdx(0);
+  }
+
+  function onSelectAgent(agentId: string) {
+    setBuying((prev) => {
+      const res = selectAgent(prev, agentId);
+      return res.ok ? res.state : prev;
+    });
+    setBuyError(null);
+  }
+
+  function onExecuteBuy(event: React.FormEvent) {
+    event.preventDefault();
+    const key = `ui-order-${buying.selectedAgentId}-${orderNonce}`;
+    const result = executeSimulatedPurchase(buying, {
+      agentId: buying.selectedAgentId,
+      itemTitle,
+      vendor,
+      amountUsdc,
+      idempotencyKey: key,
+    });
+    if (!result.ok) {
+      setBuyError(result.error);
+      return;
+    }
+    setBuying(result.state);
+    setOrderNonce((n) => n + 1);
+    setBuyError(null);
+    setLatestConfirmedOrder(result.order);
+    setWalkthroughIdx(3); // Advance walkthrough to Step 4: Purchase Confirmed & Receipt
+  }
+
+  function onResetSimulation() {
+    const fresh = hydrateBuyingStateFromSnapshot(snapshot);
+    setBuying(fresh);
+    setItemTitle(DEFAULT_PRESET.itemTitle);
+    setVendor(DEFAULT_PRESET.vendor);
+    setAmountUsdc(DEFAULT_PRESET.amountUsdc);
+    setOrderNonce(1);
+    setBuyError(null);
+    setLatestConfirmedOrder(fresh.orders.find((o) => o.mode === "mainnet_verified") ?? null);
+    setWalkthroughIdx(0);
+    setDisclosures(collapseAllDisclosures());
+  }
 
   async function onConnect(kind: WalletKind) {
     setBusy(true);
     setWalletError(null);
     try {
       setSession(await connectWallet(kind));
+      setWalletMenuOpen(false);
     } catch (error) {
       setWalletError(error instanceof Error ? error.message : "Wallet connection failed");
     } finally {
@@ -169,220 +309,853 @@ export function App() {
     }
   }
 
+  const contracts = snapshot?.deployment?.contracts;
+  const ledger = useMemo(() => partitionLedgerOrders(buying.orders), [buying.orders]);
+  const contractLinkCount = 3 + Object.keys(contracts?.mldsaAccounts ?? {}).length;
+
   return (
     <div className="page">
-      <header className="hero">
-        <div>
-          <p className="eyebrow">{networkLabel}{isMainnet ? " · Circle USDC" : ""} · x402 · ML-DSA-65 · Groth16</p>
+      {/* 1. Top Stellar Mainnet Proof Bar (Compact, High-Trust) */}
+      <MainnetVerify
+        contractId={proof.contractId}
+        settlementTx={proof.settlementTx}
+        networkLabel={proof.networkLabel}
+        explorerNetwork={proof.explorerNetwork}
+        isMainnet={proof.isMainnet}
+      />
+
+      {/* 2. Elevated Hero Masthead with Subtle Floating Glass Elements */}
+      <header className="masthead">
+        <div className="masthead-copy">
+          <p className="eyebrow">
+            {proof.networkLabel} · Circle USDC · x402 · ML-DSA-65 · BN254 Groth16
+          </p>
           <h1>AgentVault</h1>
           <p className="tagline">
-            Sealed-bid AI agent marketplace with post-quantum security and zero-knowledge bid proofs on Stellar.
+            AI Agent Buying &amp; Sealed-Bid Procurement Dashboard — assign a task and USDC spend
+            cap, let specialist agents submit private ZK bids, and settle automatically on Stellar
+            Mainnet.
           </p>
-        </div>
-        <div className="wallet-card">
-          <p className="wallet-label">Wallet</p>
-          {session ? (
-            <>
-              <p className="wallet-kind">{session.kind === "varial" ? "Varial" : "Freighter"}</p>
-              <code>{short(session.address)}</code>
-              <p className="muted">{session.network ?? (isMainnet ? "PUBLIC" : "TESTNET")}</p>
-            </>
-          ) : (
-            <>
-              <p className="muted">Connect Freighter or Varial to inspect {networkLabel} as yourself.</p>
-              <div className="wallet-actions">
-                <button disabled={busy} onClick={() => onConnect("varial")}>
-                  Connect Varial
-                </button>
-                <button disabled={busy} className="secondary" onClick={() => onConnect("freighter")}>
-                  Connect Freighter
-                </button>
+          <div className="masthead-actions">
+            {session ? (
+              <div className="wallet-connected-inline">
+                <span className="badge ok">
+                  {session.kind === "varial" ? "Varial" : "Freighter"} · {shortHash(session.address)}
+                </span>
               </div>
-              {wallets.length === 0 && (
-                <p className="muted small">No browser wallet detected yet. The live demo still runs from the CLI.</p>
-              )}
-              {walletError && <p className="error">{walletError}</p>}
-            </>
-          )}
+            ) : (
+              <div className="wallet-connect-box">
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => setWalletMenuOpen((v) => !v)}
+                >
+                  {walletMenuOpen ? "Close Wallet" : "Connect Wallet (Optional)"}
+                </button>
+                {walletMenuOpen && (
+                  <div className="wallet-popover">
+                    <p className="muted small" style={{ margin: "0 0 8px" }}>
+                      Optional read-only wallet inspection ({proof.networkLabel}).
+                    </p>
+                    <div className="wallet-actions">
+                      <button type="button" disabled={busy} onClick={() => onConnect("varial")}>
+                        Varial
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => onConnect("freighter")}
+                      >
+                        Freighter
+                      </button>
+                    </div>
+                    {wallets.length === 0 && (
+                      <p className="muted small" style={{ margin: "8px 0 0" }}>
+                        No browser wallet detected — live Mainnet verification works without a wallet.
+                      </p>
+                    )}
+                    {walletError && (
+                      <p className="error small" style={{ margin: "8px 0 0" }}>
+                        {walletError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Floating Elevated Glass Status Visual */}
+        <div className="hero-floating-stage" aria-label="Live procurement security highlights">
+          <div className="floating-glow" aria-hidden="true" />
+          <div className="float-card float-a">
+            <span className="float-icon ok"><ShieldIcon /></span>
+            <div>
+              <strong>Post-Quantum Auth</strong>
+              <span className="muted small">ML-DSA-65 Smart Accounts</span>
+            </div>
+          </div>
+          <div className="float-card float-b">
+            <span className="float-icon amber"><LockIcon /></span>
+            <div>
+              <strong>Sealed ZK Bids</strong>
+              <span className="muted small">BN254 Groth16 · Zero Undercutting</span>
+            </div>
+          </div>
+          <div className="float-card float-c">
+            <span className="float-icon ok"><ReceiptIcon /></span>
+            <div>
+              <strong>Mainnet Auction #1 Cleared</strong>
+              <span className="muted small">Coder won · 0.031 Circle USDC + 8 x402 calls</span>
+            </div>
+          </div>
         </div>
       </header>
 
-      {state?.staticSnapshot && (
-        <p className="snapshot-note">
-          Showing the recorded live demo on {networkLabel}
-          {isMainnet ? " in real Circle USDC" : ""} (Auction #{state.auctionId ?? state.deployment?.auctionId}, settled{" "}
-          {new Date(settledAt).toLocaleString()}). Every contract and transaction below links to Stellar Expert.
-        </p>
-      )}
-
-      {isMainnet && <MainnetVerify />}
-
-      <section className="status-row">
-        <article>
-          <span>Phase</span>
-          <strong>{phaseLabel}</strong>
+      {/* KPI Strip */}
+      <section className="kpi-strip" aria-label="Agent procurement overview">
+        <article className="kpi-card">
+          <span>Active Buying Agents</span>
+          <strong>{buying.agents.length} Verified</strong>
+          <small className="muted">ML-DSA-65 smart accounts</small>
         </article>
-        <article>
-          <span>Auction</span>
-          <strong>{state?.auctionId ?? state?.deployment?.auctionId ?? "—"}</strong>
+        <article className="kpi-card">
+          <span>Combined USDC Balance</span>
+          <strong>{formatStroops(pool.totalBalanceStroops)}</strong>
+          <small className="muted">Across all agent vaults</small>
         </article>
-        <article>
-          <span>Winner</span>
-          <strong>{state?.winner ? short(state.winner) : "—"}</strong>
+        <article className="kpi-card">
+          <span>Remaining Spend Cap</span>
+          <strong>{formatStroops(pool.totalRemainingStroops)}</strong>
+          <small className="muted">of {formatStroops(pool.totalCapStroops)} cap</small>
         </article>
-        <article>
-          <span>Winning bid</span>
-          <strong>{amount(state?.winningBid)}</strong>
+        <article className="kpi-card">
+          <span>Mainnet Auction #{snapshot?.auctionId ?? 1}</span>
+          <strong className="kpi-ok">Settled · 0.031 USDC</strong>
+          <small className="muted">Real Circle USDC on Pubnet</small>
         </article>
       </section>
 
-      <section className="agents">
-        {(state?.agents ?? fallbackAgents()).map((agent) => {
-          const meta = AGENT_META[agent.agent] ?? { title: agent.agent, blurb: "" };
-          return (
-            <article key={agent.agent} className="agent-card">
-              <div className="agent-head">
-                <h2>{meta.title}</h2>
-                <div className="badge-row">
-                  <span className={agent.mldsaVerified ? "badge ok" : "badge"}>
-                    {agent.mldsaVerified ? "ML-DSA-65 Verified" : "Awaiting signature"}
-                  </span>
-                  <span className={agent.zkVerified ? "badge ok" : "badge"}>
-                    {agent.zkVerified ? "ZK Groth16 Verified" : "Awaiting ZK proof"}
-                  </span>
-                </div>
-              </div>
-              <p className="muted">{meta.blurb}</p>
-              <dl>
-                <div>
-                  <dt>Account</dt>
-                  <dd>{agent.bidder ? short(agent.bidder) : "—"}</dd>
-                </div>
-                <div>
-                  <dt>Bid</dt>
-                  <dd>
-                    {agent.revealed
-                      ? amount(agent.bidAmount)
-                      : agent.sealed
-                        ? "Sealed"
-                        : "Not submitted"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Commitment</dt>
-                  <dd>{agent.commitment ? short(agent.commitment) : "—"}</dd>
-                </div>
-              </dl>
-            </article>
-          );
-        })}
-      </section>
+      {/* Collapsible 4-Step Judge Walkthrough (collapsed by default) */}
+      <details
+        className="disclosure flow-disclosure"
+        open={disclosures.walkthrough}
+        onToggle={(e) => onToggleDisclosure("walkthrough", e.currentTarget.open)}
+      >
+        <summary className="disclosure-summary">
+          <span className="disclosure-title">How Agent Buying Works · 4-Step Guide</span>
+          <span className="muted small disclosure-hint">
+            Task &amp; cap → sealed ZK bids → settlement → receipt
+          </span>
+          <span className="disclosure-toggle">
+            {disclosures.walkthrough ? "Hide Guide" : "Show 4-Step Guide"}
+            <Chevron />
+          </span>
+        </summary>
+        <section className="flow-strip" aria-label="Interactive guided walkthrough">
+          <div className="flow-strip-head">
+            <div>
+              <span className="flow-label">
+                Interactive Guided Walkthrough · Step {activeStep.step} of 4
+              </span>
+              <p className="muted small" style={{ margin: "3px 0 0" }}>
+                Click any step to see how an autonomous AI agent buys safely on Stellar Mainnet.
+              </p>
+            </div>
+            <div className="walkthrough-nav">
+              <button
+                type="button"
+                className="ghost-btn"
+                disabled={walkthroughIdx === 0}
+                onClick={() => setWalkthroughIdx((i) => nextWalkthroughStep(i, "prev"))}
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                className="ghost-btn"
+                disabled={walkthroughIdx === GUIDED_WALKTHROUGH_STEPS.length - 1}
+                onClick={() => setWalkthroughIdx((i) => nextWalkthroughStep(i, "next"))}
+              >
+                Next →
+              </button>
+            </div>
+          </div>
 
-      <section className="split">
-        <article className="panel">
-          <h2>x402 payment receipts</h2>
-          {(state?.payments?.length ?? 0) === 0 ? (
-            <p className="muted">Per-call USDC micropayments will appear here as agents query the marketplace.</p>
-          ) : (
-            <ul className="receipts">
-              {state!.payments.map((payment, index) => (
-                <li key={`${payment.at}-${index}`}>
-                  <strong>{payment.agent}</strong>
-                  <span>{payment.route}</span>
-                  <span>{amount(payment.amount)}</span>
-                  <span className="muted">{new Date(payment.at).toLocaleTimeString()}</span>
-                  {payment.txHash && (
-                    <a href={txExplorer(payment.txHash)} target="_blank" rel="noreferrer">
-                      {short(payment.txHash)}
-                    </a>
-                  )}
+          <ol className="flow-steps">
+            {GUIDED_WALKTHROUGH_STEPS.map((item, idx) => {
+              const isActive = idx === walkthroughIdx;
+              const isDone = idx < walkthroughIdx;
+              return (
+                <li key={item.step}>
+                  <button
+                    type="button"
+                    className={isActive ? "flow-step active" : isDone ? "flow-step done" : "flow-step"}
+                    aria-current={isActive ? "step" : undefined}
+                    onClick={() => setWalkthroughIdx(idx)}
+                  >
+                    <div className="flow-step-top">
+                      <span className="flow-num">0{item.step}</span>
+                      <span className="flow-tag">{item.tag}</span>
+                    </div>
+                    <strong>{item.title}</strong>
+                    <p className="muted small">{item.detail}</p>
+                  </button>
                 </li>
+              );
+            })}
+          </ol>
+
+          <div className="walkthrough-tip" role="status" aria-live="polite">
+            <span className="badge amber">Judge Guide</span>
+            <span>{activeStep.judgeTip}</span>
+          </div>
+        </section>
+      </details>
+
+      {/* 3. Main Workspace: Front-and-Center Buy Now Panel + Active Buying Agents Roster */}
+      <main className="workspace">
+        {/* LEFT: Buy Now / Sealed-Bid Procurement Console + Friendly Purchase Confirmed Card */}
+        <div className="workspace-left">
+          <section className="panel buy-panel" aria-labelledby="buy-panel-title">
+            <div className="panel-head">
+              <div>
+                <h2 id="buy-panel-title">Buy Now · Sealed-Bid Procurement</h2>
+                <p className="muted small">
+                  One-tap presets autofill a sealed-bid purchase with spend-cap enforcement.
+                </p>
+              </div>
+              <span
+                className="badge sim"
+                title="Interactive browser simulation — Mainnet Auction #1 proofs above are live on Stellar Pubnet"
+              >
+                Interactive Sim
+              </span>
+            </div>
+
+            {/* One-Tap Autofill Presets (Best Pick Preselected) */}
+            <div className="presets-block compact-presets">
+              <span className="field-label">One-Tap Presets</span>
+              <div className="preset-pills" role="group" aria-label="Procurement presets">
+                {PROCUREMENT_PRESETS.map((preset) => {
+                  const active = buying.selectedPresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={active ? "preset-pill active" : "preset-pill"}
+                      onClick={() => onSelectPreset(preset.id)}
+                      title={preset.itemTitle}
+                    >
+                      <span>{preset.label}</span>
+                      <strong>{preset.amountUsdc}</strong>
+                      {preset.recommended && <span className="badge amber">Best Pick</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <form className="buy-form" onSubmit={onExecuteBuy} noValidate>
+              <div className="form-row-2">
+                <label className="field">
+                  <span className="field-label">Buying Agent</span>
+                  <select
+                    value={buying.selectedAgentId}
+                    onChange={(e) => onSelectAgent(e.target.value)}
+                  >
+                    {buying.agents.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} ({formatStroops(getRemainingBudgetStroops(a))} cap left)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span className="field-label">Sealed Bid / Order Amount (USDC)</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={amountUsdc}
+                    onChange={(e) => {
+                      setAmountUsdc(e.target.value);
+                      setBuyError(null);
+                    }}
+                    placeholder="0.050"
+                    aria-label="Order amount in USDC"
+                  />
+                </label>
+              </div>
+
+              <details
+                className="disclosure inline-disclosure"
+                open={disclosures.customizeOrder}
+                onToggle={(e) => onToggleDisclosure("customizeOrder", e.currentTarget.open)}
+              >
+                <summary className="disclosure-summary compact">
+                  <span className="disclosure-title">Customize Item &amp; Vendor</span>
+                  <span className="muted small disclosure-hint">{itemTitle || "Preset item"}</span>
+                  <Chevron />
+                </summary>
+              <div className="form-row-2">
+                <label className="field">
+                  <span className="field-label">Item / Service to Procure</span>
+                  <input
+                    type="text"
+                    value={itemTitle}
+                    onChange={(e) => {
+                      setItemTitle(e.target.value);
+                      setBuyError(null);
+                    }}
+                    placeholder="GPU Inference & Soroban Audit Pack"
+                  />
+                </label>
+
+                <label className="field">
+                  <span className="field-label">Vendor / x402 Provider</span>
+                  <input
+                    type="text"
+                    value={vendor}
+                    onChange={(e) => {
+                      setVendor(e.target.value);
+                      setBuyError(null);
+                    }}
+                    placeholder="ComputeMesh x402 Vendor"
+                  />
+                </label>
+              </div>
+
+              </details>
+
+              {/* Live Spend-Cap & Balance Pre-Flight Check */}
+              {selectedAgent && (
+                <div className={withinCap ? "cap-check ok" : "cap-check bad"}>
+                  <div className="cap-check-head">
+                    <strong>Spend-Cap &amp; Balance Guard</strong>
+                    <span className={withinCap ? "badge ok" : "badge bad"}>
+                      {!parsedAmount.ok
+                        ? "Invalid Amount"
+                        : withinCap
+                          ? "Within Spend Cap"
+                          : "Exceeds Limit"}
+                    </span>
+                  </div>
+                  <div className="cap-check-grid">
+                    <div>
+                      <span className="muted small">Agent Wallet</span>
+                      <strong>{formatStroops(selectedAgent.usdcBalanceStroops)}</strong>
+                    </div>
+                    <div>
+                      <span className="muted small">Remaining Cap</span>
+                      <strong>{formatStroops(selectedRemaining)}</strong>
+                    </div>
+                    <div>
+                      <span className="muted small">After Order</span>
+                      <strong>{formatStroops(postOrderRemaining)}</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="protocol-pills">
+                <span className="badge ok">ML-DSA-65 Post-Quantum Auth</span>
+                <span className="badge ok">BN254 Groth16 Sealed-Bid ZK</span>
+                <span className="badge ok">x402 Circle USDC Payment</span>
+              </div>
+
+              <div className="buy-actions">
+                <button type="submit" className="buy-cta">
+                  Execute Sealed-Bid Buy (
+                  {parsedAmount.ok ? formatStroops(parsedAmount.stroops) : "USDC"})
+                </button>
+                {simulatedCount > 0 && (
+                  <button type="button" className="secondary" onClick={onResetSimulation}>
+                    Reset Sim ({simulatedCount})
+                  </button>
+                )}
+              </div>
+
+              {buyError && (
+                <div className="feedback-banner bad" role="alert">
+                  <p>{buyError}</p>
+                </div>
+              )}
+            </form>
+          </section>
+
+          {/* Compact Purchase Confirmed banner + expandable receipt */}
+          {confirmation && latestConfirmedOrder && (
+            <section
+              className={
+                confirmation.mode === "mainnet_verified"
+                  ? "panel receipt-confirm-card compact-confirm mainnet"
+                  : "panel receipt-confirm-card compact-confirm sim"
+              }
+              aria-label="Purchase confirmation and order receipt"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="receipt-confirm-head">
+                <div className="receipt-confirm-title">
+                  <span className="confirm-check"><CheckCircleIcon /></span>
+                  <div>
+                    <h3>Purchase Confirmed</h3>
+                    <p className="muted small confirm-line">
+                      {confirmation.itemTitle} · {confirmation.agentName} ·{" "}
+                      <strong className="receipt-amount">{confirmation.amountFormatted}</strong>
+                    </p>
+                  </div>
+                </div>
+                <span className={confirmation.mode === "mainnet_verified" ? "badge ok" : "badge sim"}>
+                  {confirmation.mode === "mainnet_verified"
+                    ? "Verified Mainnet Receipt"
+                    : "Interactive Sim Receipt"}
+                </span>
+              </div>
+
+              <details
+                className="disclosure inline-disclosure"
+                open={disclosures.receiptDetails}
+                onToggle={(e) => onToggleDisclosure("receiptDetails", e.currentTarget.open)}
+              >
+                <summary className="disclosure-summary compact">
+                  <span className="disclosure-title">Receipt &amp; ZK Proof Details</span>
+                  <Chevron />
+                </summary>
+                <div className="receipt-confirm-grid">
+                  <div>
+                    <span className="muted small">Thank you</span>
+                    <strong>{confirmation.thankYouNote}</strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Agent &amp; Vendor</span>
+                    <strong>
+                      {confirmation.agentName} → {confirmation.vendor}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Verification Proof</span>
+                    <div className="receipt-proof-inline">
+                      <span className="badge ok">{confirmation.proofBadge}</span>
+                      <span className="badge ok">{confirmation.authBadge}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="muted small">
+                      {confirmation.txHash ? "Stellar Mainnet Transaction" : "Simulated Commitment"}
+                    </span>
+                    {confirmation.txHash ? (
+                      <a
+                        href={explorerTx(confirmation.txHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="tx-link"
+                        title={confirmation.txHash}
+                      >
+                        {confirmation.txHash} ↗
+                      </a>
+                    ) : (
+                      <span className="muted small">
+                        <code>{confirmation.commitmentPreview}</code> (local demo — no fake Mainnet
+                        tx hash)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </details>
+            </section>
+          )}
+        </div>
+
+        {/* RIGHT: Compact selected agent + dropdown switcher + compare accordion */}
+        <section className="panel roster-panel" aria-labelledby="agents-title">
+          <div className="panel-head compact-head">
+            <div>
+              <h2 id="agents-title">Buying Agent</h2>
+              <p className="muted small">Stellar ML-DSA-65 account, USDC balance, and spend cap.</p>
+            </div>
+            <label className="agent-switcher">
+              <span className="sr-only">Switch buying agent</span>
+              <select
+                aria-label="Switch buying agent"
+                value={buying.selectedAgentId}
+                onChange={(e) => onSelectAgent(e.target.value)}
+              >
+                {buying.agents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {selectedAgent && (() => {
+            const agent = selectedAgent;
+            const remaining = getRemainingBudgetStroops(agent);
+            const utilPct = getBudgetUtilizationPct(agent);
+            const accountUrl = explorerContract(agent.account);
+            return (
+              <article className="agent-card selected compact-agent">
+                <div className="agent-head">
+                  <div>
+                    <div className="agent-name-row">
+                      <h3>{agent.name}</h3>
+                      <span
+                        className={
+                          agent.status === "Settled"
+                            ? "status-pill settled"
+                            : agent.status === "Bidding"
+                              ? "status-pill bidding"
+                              : "status-pill active"
+                        }
+                      >
+                        {agent.status}
+                      </span>
+                    </div>
+                    <p className="muted small agent-role">{agent.role}</p>
+                  </div>
+                </div>
+
+                <div className="agent-wallet-row">
+                  <span className="muted small">Stellar Account</span>
+                  <div className="agent-wallet-controls">
+                    {accountUrl ? (
+                      <a href={accountUrl} target="_blank" rel="noreferrer" title={agent.account}>
+                        {shortHash(agent.account)} ↗
+                      </a>
+                    ) : (
+                      <code>{shortHash(agent.account)}</code>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-copy-btn"
+                      onClick={() => copyAddress(agent.id, agent.account)}
+                      aria-label={`Copy ${agent.name} Stellar address`}
+                    >
+                      {copiedId === agent.id ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="agent-metrics">
+                  <div>
+                    <span className="muted small">USDC Balance</span>
+                    <strong>{formatStroops(agent.usdcBalanceStroops)}</strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Remaining Cap</span>
+                    <strong>{formatStroops(remaining)}</strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Spend Cap</span>
+                    <strong>{formatStroops(agent.spendCapStroops)}</strong>
+                  </div>
+                </div>
+
+                <div className="budget-bar-wrap" aria-label={`${agent.name} spend cap utilization`}>
+                  <div className="budget-bar-track">
+                    <div
+                      className="budget-bar-fill"
+                      style={{ width: `${Math.max(utilPct, agent.spentStroops > 0 ? 4 : 0)}%` }}
+                    />
+                  </div>
+                  <div className="budget-bar-meta">
+                    <span className="muted small">
+                      Spent: {formatStroops(agent.spentStroops)} ({utilPct}%)
+                    </span>
+                    <div className="agent-sec-badges">
+                      <span className={agent.mldsaVerified ? "badge ok" : "badge"}>ML-DSA-65</span>
+                      <span className={agent.zkVerified ? "badge ok" : "badge"}>ZK Groth16</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })()}
+
+          <details
+            className="disclosure inline-disclosure compare-disclosure"
+            open={disclosures.compareAgents}
+            onToggle={(e) => onToggleDisclosure("compareAgents", e.currentTarget.open)}
+          >
+            <summary className="disclosure-summary compact">
+              <span className="disclosure-title">Compare All {buying.agents.length} Agents</span>
+              <Chevron />
+            </summary>
+            <div className="agent-list">
+              {buying.agents.map((agent) => {
+                const remaining = getRemainingBudgetStroops(agent);
+                const utilPct = getBudgetUtilizationPct(agent);
+                const isSelected = agent.id === buying.selectedAgentId;
+                const accountUrl = explorerContract(agent.account);
+                return (
+                  <article key={agent.id} className={isSelected ? "agent-card selected" : "agent-card"}>
+                    <div className="agent-head">
+                      <div>
+                        <div className="agent-name-row">
+                          <h3>{agent.name}</h3>
+                          <span
+                            className={
+                              agent.status === "Settled"
+                                ? "status-pill settled"
+                                : agent.status === "Bidding"
+                                  ? "status-pill bidding"
+                                  : "status-pill active"
+                            }
+                          >
+                            {agent.status}
+                          </span>
+                        </div>
+                        <p className="muted small agent-role">{agent.role}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className={isSelected ? "mini-btn active" : "mini-btn"}
+                        onClick={() => onSelectAgent(agent.id)}
+                      >
+                        {isSelected ? "Selected" : "Select & Buy"}
+                      </button>
+                    </div>
+                    <div className="agent-wallet-row">
+                      <span className="muted small">Stellar Account</span>
+                      <div className="agent-wallet-controls">
+                        {accountUrl ? (
+                          <a href={accountUrl} target="_blank" rel="noreferrer" title={agent.account}>
+                            {shortHash(agent.account)} ↗
+                          </a>
+                        ) : (
+                          <code>{shortHash(agent.account)}</code>
+                        )}
+                        <button
+                          type="button"
+                          className="icon-copy-btn"
+                          onClick={() => copyAddress(`compare-${agent.id}`, agent.account)}
+                          aria-label={`Copy ${agent.name} Stellar address`}
+                        >
+                          {copiedId === `compare-${agent.id}` ? "Copied" : "Copy"}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="agent-metrics">
+                      <div>
+                        <span className="muted small">USDC Balance</span>
+                        <strong>{formatStroops(agent.usdcBalanceStroops)}</strong>
+                      </div>
+                      <div>
+                        <span className="muted small">Remaining Cap</span>
+                        <strong>{formatStroops(remaining)}</strong>
+                      </div>
+                      <div>
+                        <span className="muted small">Spend Cap</span>
+                        <strong>{formatStroops(agent.spendCapStroops)}</strong>
+                      </div>
+                    </div>
+                    <div className="budget-bar-wrap">
+                      <div className="budget-bar-track">
+                        <div
+                          className="budget-bar-fill"
+                          style={{ width: `${Math.max(utilPct, agent.spentStroops > 0 ? 4 : 0)}%` }}
+                        />
+                      </div>
+                      <span className="muted small">
+                        Spent: {formatStroops(agent.spentStroops)} ({utilPct}%)
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </details>
+        </section>
+      </main>
+
+      {/* 4. Compact ledger + collapsible x402 receipts + collapsible contracts */}
+      <section className="bottom-stack">
+        <article className="panel ledger-panel" aria-labelledby="ledger-title">
+          <div className="panel-head compact-head">
+            <div>
+              <h2 id="ledger-title">Recent Purchases &amp; Settled Orders</h2>
+              <p className="muted small">
+                Mainnet Auction #1 and new simulated orders stay visible. x402 receipts are one tap away.
+              </p>
+            </div>
+            <div className="filter-pills" role="tablist" aria-label="Filter purchases">
+              {(
+                [
+                  ["all", `All (${buying.orders.length})`],
+                  ["mainnet", "Mainnet Auctions"],
+                  ["x402", "x402 Receipts"],
+                  ["sim", `Simulated (${simulatedCount})`],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={orderFilter === key}
+                  className={orderFilter === key ? "filter-pill active" : "filter-pill"}
+                  onClick={() => {
+                    setOrderFilter(key);
+                    if (key === "x402") onToggleDisclosure("x402Receipts", true);
+                  }}
+                >
+                  {label}
+                </button>
               ))}
+            </div>
+          </div>
+
+          {orderFilter !== "x402" && (
+            <ul className="order-list">
+              {ledger.featured
+                .filter((order) => {
+                  if (orderFilter === "mainnet") {
+                    return order.mode === "mainnet_verified" && order.proofBadge === "BN254 Groth16";
+                  }
+                  if (orderFilter === "sim") return order.mode === "interactive_sim";
+                  return true;
+                })
+                .map((order) => (
+                  <li key={order.id} className="order-row">
+                    <div className="order-main">
+                      <div className="order-title-line">
+                        <strong>{order.itemTitle}</strong>
+                        <span className={order.mode === "mainnet_verified" ? "badge ok" : "badge sim"}>
+                          {order.status}
+                        </span>
+                      </div>
+                      <p className="muted small order-sub">
+                        {order.agentName} · {order.vendor} · {new Date(order.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="order-right">
+                      <strong className="order-amount">{formatStroops(order.amountStroops, "USDC")}</strong>
+                      <div className="order-badges">
+                        <span className="badge">{order.proofBadge}</span>
+                        {order.txHash ? (
+                          <a
+                            href={explorerTx(order.txHash)}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={order.txHash}
+                            className="tx-link"
+                          >
+                            {shortHash(order.txHash)} ↗
+                          </a>
+                        ) : (
+                          <span className="muted small">{order.commitmentPreview ?? "Local sim"}</span>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
             </ul>
           )}
+
+          {orderFilter !== "mainnet" && orderFilter !== "sim" && (
+            <details
+              className="disclosure inline-disclosure x402-disclosure"
+              open={disclosures.x402Receipts}
+              onToggle={(e) => onToggleDisclosure("x402Receipts", e.currentTarget.open)}
+            >
+              <summary className="disclosure-summary compact">
+                <span className="disclosure-title">{x402ReceiptsSummaryLabel(ledger)}</span>
+                <Chevron />
+              </summary>
+              <ul className="order-list">
+                {ledger.x402.map((order) => (
+                  <li key={order.id} className="order-row">
+                    <div className="order-main">
+                      <div className="order-title-line">
+                        <strong>{order.itemTitle}</strong>
+                        <span className="badge ok">{order.status}</span>
+                      </div>
+                      <p className="muted small order-sub">
+                        {order.agentName} · {order.vendor} · {new Date(order.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="order-right">
+                      <strong className="order-amount">{formatStroops(order.amountStroops, "USDC")}</strong>
+                      <div className="order-badges">
+                        <span className="badge">{order.proofBadge}</span>
+                        {order.txHash && (
+                          <a
+                            href={explorerTx(order.txHash)}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={order.txHash}
+                            className="tx-link"
+                          >
+                            {shortHash(order.txHash)} ↗
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </article>
-        <article className="panel">
-          <h2>Settlement</h2>
-          <p>
-            {state?.settlementTx ? (
-              <a href={txExplorer(state.settlementTx)} target="_blank" rel="noreferrer">
-                {state.settlementTx}
+
+        <details
+          className="disclosure contracts-disclosure"
+          open={disclosures.mainnetContracts}
+          onToggle={(e) => onToggleDisclosure("mainnetContracts", e.currentTarget.open)}
+        >
+          <summary className="disclosure-summary">
+            <span className="disclosure-title" id="contracts-title">
+              Verified Stellar Mainnet Contracts ({contractLinkCount})
+            </span>
+            <span className="muted small disclosure-hint">Escrow, Circle USDC, settlement, ML-DSA-65 accounts</span>
+            <Chevron />
+          </summary>
+          <div className="contracts-panel-body">
+            <p className="muted small">
+              Deployed on {proof.networkLabel} in real Circle USDC. Every address links to Stellar Expert.
+            </p>
+            <ul className="contracts-list">
+              <li>
+                <span>AgentVault Escrow</span>
+                <a href={explorerContract(proof.contractId)} target="_blank" rel="noreferrer">
+                  {shortHash(proof.contractId)} ↗
+                </a>
+              </li>
+              <li>
+                <span>Circle USDC SAC</span>
+                <a href={explorerContract(proof.usdcSac)} target="_blank" rel="noreferrer">
+                  {shortHash(proof.usdcSac)} ↗
+                </a>
+              </li>
+              <li>
+                <span>Auction #1 Settlement Tx</span>
+                <a href={explorerTx(proof.settlementTx)} target="_blank" rel="noreferrer">
+                  {shortHash(proof.settlementTx)} ↗
+                </a>
+              </li>
+              {contracts?.mldsaAccounts &&
+                Object.entries(contracts.mldsaAccounts).map(([role, id]) => (
+                  <li key={role}>
+                    <span style={{ textTransform: "capitalize" }}>{role} ML-DSA-65</span>
+                    <a href={explorerContract(id)} target="_blank" rel="noreferrer">
+                      {shortHash(id)} ↗
+                    </a>
+                  </li>
+                ))}
+            </ul>
+            <div className="contracts-footer">
+              <a href="https://github.com/vwfest/agentvault" target="_blank" rel="noreferrer">
+                GitHub Repository (MIT / Apache-2.0) ↗
               </a>
-            ) : (
-              <span className="muted">The winning agent is paid in USDC as soon as the auction clears.</span>
-            )}
-          </p>
-          <h3>Contracts</h3>
-          <ul className="contracts">
-            <li>
-              Auction{" "}
-              {contracts?.agentVault ? (
-                <a href={explorer(contracts.agentVault)} target="_blank" rel="noreferrer">
-                  {short(contracts.agentVault)}
-                </a>
-              ) : (
-                "—"
-              )}
-            </li>
-            <li>
-              {isMainnet ? "Circle USDC" : "Demo USDC"}{" "}
-              {tokenContract ? (
-                <a href={explorer(tokenContract)} target="_blank" rel="noreferrer">
-                  {short(tokenContract)}
-                </a>
-              ) : (
-                "—"
-              )}
-            </li>
-            <li>
-              {isMainnet ? "Official Circle USDC SAC (Mainnet) " : "Official Testnet USDC SAC "}
-              {state?.deployment?.officialUsdcSac ? (
-                <a href={explorer(state.deployment.officialUsdcSac)} target="_blank" rel="noreferrer">
-                  {short(state.deployment.officialUsdcSac)}
-                </a>
-              ) : (
-                short("CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA")
-              )}
-            </li>
-            {contracts?.mldsaAccounts &&
-              Object.entries(contracts.mldsaAccounts).map(([role, id]) => (
-                <li key={role}>
-                  {(AGENT_META[role]?.title ?? role)} ML-DSA-65 account{" "}
-                  <a href={explorer(id)} target="_blank" rel="noreferrer">
-                    {short(id)}
-                  </a>
-                </li>
-              ))}
-          </ul>
-          <p className="muted small">
-            <a href="https://github.com/vwfest/agentvault" target="_blank" rel="noreferrer">
-              Source code on GitHub
-            </a>
-          </p>
-        </article>
+            </div>
+          </div>
+        </details>
       </section>
     </div>
   );
-}
-
-function fallbackAgents(): BidView[] {
-  return ["designer", "coder", "copywriter"].map((agent) => ({
-    agent,
-    bidder: "",
-    sealed: false,
-    revealed: false,
-    mldsaVerified: false,
-  }));
-}
-
-function short(value: string): string {
-  if (value.length <= 16) return value;
-  return `${value.slice(0, 8)}…${value.slice(-6)}`;
-}
-
-function formatAmount(value?: string, symbol = "USDC"): string {
-  if (!value) return "—";
-  const n = Number(value);
-  if (!Number.isFinite(n)) return value;
-  return `${(n / 10_000_000).toFixed(3)} ${symbol}`;
 }

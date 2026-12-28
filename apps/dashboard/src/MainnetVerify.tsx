@@ -1,143 +1,164 @@
 import { useState } from "react";
+import {
+  MAINNET_AUCTION_TXS,
+  MAINNET_CONTRACT_ID,
+  MAINNET_SETTLEMENT_TX,
+  formatLocal,
+  formatUtc,
+  shortHash,
+  verifyAllMainnetTxs,
+  type TxResult,
+} from "./mainnetVerifier";
 
-/**
- * The five core Stellar Mainnet Auction #1 transactions (Circle USDC):
- * creation, the three sealed ZK bids, and settlement.
- */
-export const MAINNET_AUCTION_TXS: { label: string; hash: string }[] = [
-  { label: "Auction #1 creation", hash: "74ea109e493252372ecd15d11f8a5952f49c60d5c6131d78d16dba559a9b635f" },
-  { label: "Designer sealed bid", hash: "0a0d4812cc78e82b5d6fbdc5ad71e95f60f181ecd95e77c2fa87a712dcbdd7de" },
-  { label: "Coder sealed bid", hash: "8ce55094479d5d074cb408f4677b29c53cd6050296f337a4765dd6713e59d3ac" },
-  { label: "Copywriter sealed bid", hash: "02050ce493c6ee649822acee0730e079c0ffc0f5cd4755699a50ea16293754b8" },
-  { label: "Settlement (Circle USDC)", hash: "9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223" },
-];
-
-const HORIZON = "https://horizon.stellar.org";
-
-type TxResult = {
-  label: string;
-  hash: string;
-  ok: boolean;
-  ledger?: number;
-  createdAt?: string;
-  successful?: boolean;
-  error?: string;
-};
+export { MAINNET_AUCTION_TXS };
 
 type VerifyState =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "done"; results: TxResult[]; checkedAt: Date };
-
-async function fetchTx(entry: { label: string; hash: string }): Promise<TxResult> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await fetch(`${HORIZON}/transactions/${entry.hash}`, {
-      headers: { accept: "application/json" },
-      signal: controller.signal,
-    });
-    if (response.status === 429) {
-      return { ...entry, ok: false, error: "Rate limited by Horizon. Please try again in a moment." };
-    }
-    if (response.status === 404) {
-      return { ...entry, ok: false, error: "Transaction not found on Stellar Mainnet." };
-    }
-    if (!response.ok) {
-      return { ...entry, ok: false, error: `Horizon returned HTTP ${response.status}.` };
-    }
-    const body = (await response.json()) as { ledger?: number; created_at?: string; successful?: boolean };
-    const successful = body.successful === true;
-    return {
-      ...entry,
-      ok: successful,
-      ledger: body.ledger,
-      createdAt: body.created_at,
-      successful,
-      error: successful ? undefined : "Transaction was included but not successful.",
+  | {
+      status: "done";
+      results: TxResult[];
+      verifiedCount: number;
+      totalCount: number;
+      allOk: boolean;
+      contractError?: string;
+      checkedAt: Date;
     };
-  } catch (error) {
-    const aborted = error instanceof DOMException && error.name === "AbortError";
-    return {
-      ...entry,
-      ok: false,
-      error: aborted
-        ? "Timed out reaching Stellar Mainnet Horizon."
-        : "Could not reach Stellar Mainnet Horizon. Check your connection and try again.",
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
-function shortHash(value: string): string {
-  return `${value.slice(0, 8)}…${value.slice(-6)}`;
-}
-
-function formatUtc(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toISOString().replace("T", " ").replace(".000Z", " UTC").replace(/Z$/, " UTC");
-}
-
-function formatLocal(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString();
+interface MainnetProofBarProps {
+  contractId?: string;
+  settlementTx?: string;
+  networkLabel?: string;
+  explorerNetwork?: "public" | "testnet";
+  isMainnet?: boolean;
 }
 
 /**
- * Read-only, no-wallet check: asks Stellar Mainnet Horizon directly from the
- * browser whether each Auction #1 transaction is live and successful.
+ * Compact, high-trust Top Stellar Mainnet Proof Bar with 1-click Copy,
+ * Stellar Expert links, and 1-Click Live Mainnet Horizon Verifier.
  */
-export function MainnetVerify() {
+export function MainnetVerify({
+  contractId = MAINNET_CONTRACT_ID,
+  settlementTx = MAINNET_SETTLEMENT_TX,
+  networkLabel = "Stellar Mainnet",
+  explorerNetwork = "public",
+  isMainnet = true,
+}: MainnetProofBarProps) {
   const [state, setState] = useState<VerifyState>({ status: "idle" });
+  const [copied, setCopied] = useState(false);
 
   async function verify() {
     setState({ status: "loading" });
-    const results = await Promise.all(MAINNET_AUCTION_TXS.map(fetchTx));
-    setState({ status: "done", results, checkedAt: new Date() });
+    const summary = await verifyAllMainnetTxs({ contractId });
+    setState({
+      status: "done",
+      results: summary.results,
+      verifiedCount: summary.verifiedCount,
+      totalCount: summary.totalCount,
+      allOk: summary.allOk,
+      contractError: summary.contractCheck.ok ? undefined : summary.contractCheck.error,
+      checkedAt: new Date(),
+    });
+  }
+
+  async function copyContract() {
+    try {
+      await navigator.clipboard.writeText(contractId);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
   }
 
   const loading = state.status === "loading";
-  const results = state.status === "done" ? state.results : [];
-  const verified = results.filter((r) => r.ok).length;
-  const total = MAINNET_AUCTION_TXS.length;
-  const allOk = state.status === "done" && verified === total;
+  const contractUrl = `https://stellar.expert/explorer/${explorerNetwork}/contract/${contractId}`;
+  const settlementUrl = `https://stellar.expert/explorer/${explorerNetwork}/tx/${settlementTx}`;
 
   return (
-    <section className="verify" aria-labelledby="verify-title">
-      <div className="verify-head">
-        <div>
-          <h2 id="verify-title">Live on Stellar Mainnet</h2>
-          <p className="muted small">
-            Read-only check straight from Stellar Mainnet Horizon. No wallet needed.
-          </p>
+    <section className="proof-bar-wrap" aria-label="Stellar Mainnet proof and live verifier">
+      <div className="proof-bar">
+        <div className="proof-bar-left">
+          <span className="live-pill">
+            <span className="live-dot" aria-hidden="true" />
+            {networkLabel} · Live
+          </span>
+
+          <div className="proof-chip">
+            <span className="proof-chip-label">Contract</span>
+            <a href={contractUrl} target="_blank" rel="noreferrer" title={contractId}>
+              {shortHash(contractId)}
+            </a>
+            <button
+              type="button"
+              className="icon-copy-btn"
+              onClick={copyContract}
+              aria-label="Copy Stellar Mainnet contract address"
+            >
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+
+          <div className="proof-chip">
+            <span className="proof-chip-label">Settlement</span>
+            <a href={settlementUrl} target="_blank" rel="noreferrer" title={settlementTx}>
+              {shortHash(settlementTx)}
+            </a>
+          </div>
         </div>
-        <button type="button" className="verify-button" onClick={verify} disabled={loading}>
-          {loading ? "Checking Mainnet…" : state.status === "done" ? "Verify again" : "Verify Live on Mainnet"}
-        </button>
+
+        <div className="proof-bar-right">
+          {isMainnet && (
+            <button
+              type="button"
+              className="verify-button"
+              onClick={verify}
+              disabled={loading}
+            >
+              {loading
+                ? "Verifying Mainnet…"
+                : state.status === "done"
+                  ? `${state.verifiedCount}/${state.totalCount} Verified · Re-check`
+                  : "Verify Live on Mainnet"}
+            </button>
+          )}
+        </div>
       </div>
 
       {state.status === "done" && (
         <div className="verify-panel" role="status" aria-live="polite">
-          <p className={allOk ? "verify-summary ok" : "verify-summary warn"}>
-            {allOk
-              ? `${verified}/${total} Verified Live on Stellar Mainnet`
-              : `${verified}/${total} verified live on Stellar Mainnet`}
-            <span className="muted small"> · checked {state.checkedAt.toLocaleTimeString()}</span>
-          </p>
+          <div className="verify-panel-head">
+            <p className={state.allOk ? "verify-summary ok" : "verify-summary warn"}>
+              {state.allOk
+                ? `${state.verifiedCount}/${state.totalCount} Verified Live on Stellar Mainnet`
+                : `${state.verifiedCount}/${state.totalCount} verified live on Stellar Mainnet`}
+              <span className="muted small">
+                {" "}
+                · checked {state.checkedAt.toLocaleTimeString()} · direct Horizon read-only check
+              </span>
+            </p>
+            <button
+              type="button"
+              className="ghost-btn small"
+              onClick={() => setState({ status: "idle" })}
+            >
+              Hide
+            </button>
+          </div>
+
+          {state.contractError && <p className="error small">{state.contractError}</p>}
+
           <ul className="verify-list">
-            {results.map((r) => (
+            {state.results.map((r) => (
               <li key={r.hash} className={r.ok ? "verify-item ok" : "verify-item fail"}>
                 <div className="verify-item-head">
                   <strong>{r.label}</strong>
                   {r.ok ? (
                     <span className="badge ok">successful: true</span>
                   ) : (
-                    <span className="badge bad">{r.successful === false ? "successful: false" : "Not verified"}</span>
+                    <span className="badge bad">
+                      {r.successful === false ? "successful: false" : "Not verified"}
+                    </span>
                   )}
                 </div>
                 <dl className="verify-meta">
@@ -150,7 +171,7 @@ export function MainnetVerify() {
                     <dd>{formatUtc(r.createdAt)}</dd>
                   </div>
                   <div>
-                    <dt>Time (local)</dt>
+                    <dt>Local</dt>
                     <dd>{formatLocal(r.createdAt)}</dd>
                   </div>
                 </dl>
@@ -161,15 +182,16 @@ export function MainnetVerify() {
                   rel="noreferrer"
                   title={r.hash}
                 >
-                  {shortHash(r.hash)} on Stellar Expert
+                  {shortHash(r.hash)} on Stellar Expert ↗
                 </a>
               </li>
             ))}
           </ul>
-          {!allOk && (
-            <p className="muted small">
-              Some transactions could not be confirmed right now. You can still open each Stellar Expert link, or press
-              “Verify again”.
+
+          {!state.allOk && (
+            <p className="muted small" style={{ marginTop: 10 }}>
+              Some transactions could not be confirmed right now. You can open each Stellar Expert
+              link directly or click Re-check.
             </p>
           )}
         </div>
