@@ -22,6 +22,13 @@ import {
   type BuyingDashboardState,
   type PublicState,
   type PurchaseOrder,
+  collapseAllDisclosures,
+  defaultDisclosureState,
+  partitionLedgerOrders,
+  toggleDisclosure,
+  x402ReceiptsSummaryLabel,
+  type DisclosureId,
+  type DisclosureState,
 } from "./buyingEngine";
 
 function liveStateUrl(): string | null {
@@ -57,6 +64,14 @@ async function loadPublicState(): Promise<PublicState | null> {
 }
 
 type OrderFilter = "all" | "mainnet" | "x402" | "sim";
+
+function Chevron() {
+  return (
+    <svg className="disclosure-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 function ShieldIcon() {
   return (
@@ -130,6 +145,11 @@ export function App() {
   const [walletError, setWalletError] = useState<string | null>(null);
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [disclosures, setDisclosures] = useState<DisclosureState>(() => defaultDisclosureState());
+
+  function onToggleDisclosure(id: DisclosureId, open: boolean) {
+    setDisclosures((prev) => toggleDisclosure(prev, id, open));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -273,6 +293,7 @@ export function App() {
     setBuyError(null);
     setLatestConfirmedOrder(fresh.orders.find((o) => o.mode === "mainnet_verified") ?? null);
     setWalkthroughIdx(0);
+    setDisclosures(collapseAllDisclosures());
   }
 
   async function onConnect(kind: WalletKind) {
@@ -289,6 +310,8 @@ export function App() {
   }
 
   const contracts = snapshot?.deployment?.contracts;
+  const ledger = useMemo(() => partitionLedgerOrders(buying.orders), [buying.orders]);
+  const contractLinkCount = 3 + Object.keys(contracts?.mldsaAccounts ?? {}).length;
 
   return (
     <div className="page">
@@ -416,64 +439,82 @@ export function App() {
         </article>
       </section>
 
-      {/* Interactive 4-Step Guided Walkthrough (Non-Blocking) */}
-      <section className="flow-strip" aria-label="Interactive guided walkthrough">
-        <div className="flow-strip-head">
-          <div>
-            <span className="flow-label">Interactive Guided Walkthrough · Step {activeStep.step} of 4</span>
-            <p className="muted small" style={{ margin: "3px 0 0" }}>
-              Click any step to see how an autonomous AI agent buys safely on Stellar Mainnet.
-            </p>
+      {/* Collapsible 4-Step Judge Walkthrough (collapsed by default) */}
+      <details
+        className="disclosure flow-disclosure"
+        open={disclosures.walkthrough}
+        onToggle={(e) => onToggleDisclosure("walkthrough", e.currentTarget.open)}
+      >
+        <summary className="disclosure-summary">
+          <span className="disclosure-title">How Agent Buying Works · 4-Step Guide</span>
+          <span className="muted small disclosure-hint">
+            Task &amp; cap → sealed ZK bids → settlement → receipt
+          </span>
+          <span className="disclosure-toggle">
+            {disclosures.walkthrough ? "Hide Guide" : "Show 4-Step Guide"}
+            <Chevron />
+          </span>
+        </summary>
+        <section className="flow-strip" aria-label="Interactive guided walkthrough">
+          <div className="flow-strip-head">
+            <div>
+              <span className="flow-label">
+                Interactive Guided Walkthrough · Step {activeStep.step} of 4
+              </span>
+              <p className="muted small" style={{ margin: "3px 0 0" }}>
+                Click any step to see how an autonomous AI agent buys safely on Stellar Mainnet.
+              </p>
+            </div>
+            <div className="walkthrough-nav">
+              <button
+                type="button"
+                className="ghost-btn"
+                disabled={walkthroughIdx === 0}
+                onClick={() => setWalkthroughIdx((i) => nextWalkthroughStep(i, "prev"))}
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                className="ghost-btn"
+                disabled={walkthroughIdx === GUIDED_WALKTHROUGH_STEPS.length - 1}
+                onClick={() => setWalkthroughIdx((i) => nextWalkthroughStep(i, "next"))}
+              >
+                Next →
+              </button>
+            </div>
           </div>
-          <div className="walkthrough-nav">
-            <button
-              type="button"
-              className="ghost-btn"
-              disabled={walkthroughIdx === 0}
-              onClick={() => setWalkthroughIdx((i) => nextWalkthroughStep(i, "prev"))}
-            >
-              ← Prev
-            </button>
-            <button
-              type="button"
-              className="ghost-btn"
-              disabled={walkthroughIdx === GUIDED_WALKTHROUGH_STEPS.length - 1}
-              onClick={() => setWalkthroughIdx((i) => nextWalkthroughStep(i, "next"))}
-            >
-              Next →
-            </button>
+
+          <ol className="flow-steps">
+            {GUIDED_WALKTHROUGH_STEPS.map((item, idx) => {
+              const isActive = idx === walkthroughIdx;
+              const isDone = idx < walkthroughIdx;
+              return (
+                <li key={item.step}>
+                  <button
+                    type="button"
+                    className={isActive ? "flow-step active" : isDone ? "flow-step done" : "flow-step"}
+                    aria-current={isActive ? "step" : undefined}
+                    onClick={() => setWalkthroughIdx(idx)}
+                  >
+                    <div className="flow-step-top">
+                      <span className="flow-num">0{item.step}</span>
+                      <span className="flow-tag">{item.tag}</span>
+                    </div>
+                    <strong>{item.title}</strong>
+                    <p className="muted small">{item.detail}</p>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="walkthrough-tip" role="status" aria-live="polite">
+            <span className="badge amber">Judge Guide</span>
+            <span>{activeStep.judgeTip}</span>
           </div>
-        </div>
-
-        <ol className="flow-steps">
-          {GUIDED_WALKTHROUGH_STEPS.map((item, idx) => {
-            const isActive = idx === walkthroughIdx;
-            const isDone = idx < walkthroughIdx;
-            return (
-              <li key={item.step}>
-                <button
-                  type="button"
-                  className={isActive ? "flow-step active" : isDone ? "flow-step done" : "flow-step"}
-                  aria-current={isActive ? "step" : undefined}
-                  onClick={() => setWalkthroughIdx(idx)}
-                >
-                  <div className="flow-step-top">
-                    <span className="flow-num">0{item.step}</span>
-                    <span className="flow-tag">{item.tag}</span>
-                  </div>
-                  <strong>{item.title}</strong>
-                  <p className="muted small">{item.detail}</p>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-
-        <div className="walkthrough-tip" role="status" aria-live="polite">
-          <span className="badge amber">Judge Guide</span>
-          <span>{activeStep.judgeTip}</span>
-        </div>
-      </section>
+        </section>
+      </details>
 
       {/* 3. Main Workspace: Front-and-Center Buy Now Panel + Active Buying Agents Roster */}
       <main className="workspace">
@@ -496,28 +537,22 @@ export function App() {
             </div>
 
             {/* One-Tap Autofill Presets (Best Pick Preselected) */}
-            <div className="presets-block">
-              <span className="field-label">One-Tap Procurement Presets</span>
-              <div className="preset-grid" role="group" aria-label="Procurement presets">
+            <div className="presets-block compact-presets">
+              <span className="field-label">One-Tap Presets</span>
+              <div className="preset-pills" role="group" aria-label="Procurement presets">
                 {PROCUREMENT_PRESETS.map((preset) => {
                   const active = buying.selectedPresetId === preset.id;
                   return (
                     <button
                       key={preset.id}
                       type="button"
-                      className={active ? "preset-card active" : "preset-card"}
+                      className={active ? "preset-pill active" : "preset-pill"}
                       onClick={() => onSelectPreset(preset.id)}
+                      title={preset.itemTitle}
                     >
-                      <div className="preset-top">
-                        <span className="preset-title">{preset.label}</span>
-                        <span className={preset.recommended ? "badge amber" : "badge"}>
-                          {preset.badge}
-                        </span>
-                      </div>
-                      <div className="preset-meta">
-                        <strong>{preset.amountUsdc} USDC</strong>
-                        <span className="muted small">· {preset.agentId}</span>
-                      </div>
+                      <span>{preset.label}</span>
+                      <strong>{preset.amountUsdc}</strong>
+                      {preset.recommended && <span className="badge amber">Best Pick</span>}
                     </button>
                   );
                 })}
@@ -556,6 +591,16 @@ export function App() {
                 </label>
               </div>
 
+              <details
+                className="disclosure inline-disclosure"
+                open={disclosures.customizeOrder}
+                onToggle={(e) => onToggleDisclosure("customizeOrder", e.currentTarget.open)}
+              >
+                <summary className="disclosure-summary compact">
+                  <span className="disclosure-title">Customize Item &amp; Vendor</span>
+                  <span className="muted small disclosure-hint">{itemTitle || "Preset item"}</span>
+                  <Chevron />
+                </summary>
               <div className="form-row-2">
                 <label className="field">
                   <span className="field-label">Item / Service to Procure</span>
@@ -583,6 +628,8 @@ export function App() {
                   />
                 </label>
               </div>
+
+              </details>
 
               {/* Live Spend-Cap & Balance Pre-Flight Check */}
               {selectedAgent && (
@@ -640,13 +687,13 @@ export function App() {
             </form>
           </section>
 
-          {/* Friendly Purchase Confirmed / Order Receipt Card */}
-          {confirmation && (
+          {/* Compact Purchase Confirmed banner + expandable receipt */}
+          {confirmation && latestConfirmedOrder && (
             <section
               className={
                 confirmation.mode === "mainnet_verified"
-                  ? "panel receipt-confirm-card mainnet"
-                  : "panel receipt-confirm-card sim"
+                  ? "panel receipt-confirm-card compact-confirm mainnet"
+                  : "panel receipt-confirm-card compact-confirm sim"
               }
               aria-label="Purchase confirmation and order receipt"
               role="status"
@@ -656,199 +703,285 @@ export function App() {
                 <div className="receipt-confirm-title">
                   <span className="confirm-check"><CheckCircleIcon /></span>
                   <div>
-                    <h3>{confirmation.headline}</h3>
-                    <p className="muted small" style={{ margin: "2px 0 0" }}>
-                      {confirmation.thankYouNote}
+                    <h3>Purchase Confirmed</h3>
+                    <p className="muted small confirm-line">
+                      {confirmation.itemTitle} · {confirmation.agentName} ·{" "}
+                      <strong className="receipt-amount">{confirmation.amountFormatted}</strong>
                     </p>
                   </div>
                 </div>
-                <span
-                  className={
-                    confirmation.mode === "mainnet_verified" ? "badge ok" : "badge sim"
-                  }
-                >
+                <span className={confirmation.mode === "mainnet_verified" ? "badge ok" : "badge sim"}>
                   {confirmation.mode === "mainnet_verified"
                     ? "Verified Mainnet Receipt"
                     : "Interactive Sim Receipt"}
                 </span>
               </div>
 
-              <div className="receipt-confirm-grid">
-                <div>
-                  <span className="muted small">Purchased Item</span>
-                  <strong>{confirmation.itemTitle}</strong>
-                </div>
-                <div>
-                  <span className="muted small">Agent &amp; Vendor</span>
-                  <strong>
-                    {confirmation.agentName} → {confirmation.vendor}
-                  </strong>
-                </div>
-                <div>
-                  <span className="muted small">Amount Settled</span>
-                  <strong className="receipt-amount">{confirmation.amountFormatted}</strong>
-                </div>
-                <div>
-                  <span className="muted small">Verification Proof</span>
-                  <div className="receipt-proof-inline">
-                    <span className="badge ok">{confirmation.proofBadge}</span>
-                    <span className="badge ok">{confirmation.authBadge}</span>
+              <details
+                className="disclosure inline-disclosure"
+                open={disclosures.receiptDetails}
+                onToggle={(e) => onToggleDisclosure("receiptDetails", e.currentTarget.open)}
+              >
+                <summary className="disclosure-summary compact">
+                  <span className="disclosure-title">Receipt &amp; ZK Proof Details</span>
+                  <Chevron />
+                </summary>
+                <div className="receipt-confirm-grid">
+                  <div>
+                    <span className="muted small">Thank you</span>
+                    <strong>{confirmation.thankYouNote}</strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Agent &amp; Vendor</span>
+                    <strong>
+                      {confirmation.agentName} → {confirmation.vendor}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Verification Proof</span>
+                    <div className="receipt-proof-inline">
+                      <span className="badge ok">{confirmation.proofBadge}</span>
+                      <span className="badge ok">{confirmation.authBadge}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="muted small">
+                      {confirmation.txHash ? "Stellar Mainnet Transaction" : "Simulated Commitment"}
+                    </span>
                     {confirmation.txHash ? (
                       <a
                         href={explorerTx(confirmation.txHash)}
                         target="_blank"
                         rel="noreferrer"
                         className="tx-link"
+                        title={confirmation.txHash}
                       >
-                        {shortHash(confirmation.txHash)} on Stellar Expert ↗
+                        {confirmation.txHash} ↗
                       </a>
                     ) : (
                       <span className="muted small">
-                        Commitment <code>{confirmation.commitmentPreview}</code> (local demo — no
-                        fake Mainnet tx hash)
+                        <code>{confirmation.commitmentPreview}</code> (local demo — no fake Mainnet
+                        tx hash)
                       </span>
                     )}
                   </div>
                 </div>
-              </div>
+              </details>
             </section>
           )}
         </div>
 
-        {/* RIGHT: Active Buying Agents Roster */}
+        {/* RIGHT: Compact selected agent + dropdown switcher + compare accordion */}
         <section className="panel roster-panel" aria-labelledby="agents-title">
-          <div className="panel-head">
+          <div className="panel-head compact-head">
             <div>
-              <h2 id="agents-title">Active Buying Agents</h2>
-              <p className="muted small">
-                Each agent holds a Stellar ML-DSA-65 smart account, USDC balance, and hard spend
-                cap.
-              </p>
+              <h2 id="agents-title">Buying Agent</h2>
+              <p className="muted small">Stellar ML-DSA-65 account, USDC balance, and spend cap.</p>
             </div>
+            <label className="agent-switcher">
+              <span className="sr-only">Switch buying agent</span>
+              <select
+                aria-label="Switch buying agent"
+                value={buying.selectedAgentId}
+                onChange={(e) => onSelectAgent(e.target.value)}
+              >
+                {buying.agents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
-          <div className="agent-list">
-            {buying.agents.map((agent) => {
-              const remaining = getRemainingBudgetStroops(agent);
-              const utilPct = getBudgetUtilizationPct(agent);
-              const isSelected = agent.id === buying.selectedAgentId;
-              const accountUrl = explorerContract(agent.account);
-
-              return (
-                <article
-                  key={agent.id}
-                  className={isSelected ? "agent-card selected" : "agent-card"}
-                >
-                  <div className="agent-head">
-                    <div>
-                      <div className="agent-name-row">
-                        <h3>{agent.name}</h3>
-                        <span
-                          className={
-                            agent.status === "Settled"
-                              ? "status-pill settled"
-                              : agent.status === "Bidding"
-                                ? "status-pill bidding"
-                                : "status-pill active"
-                          }
-                        >
-                          {agent.status}
-                        </span>
-                      </div>
-                      <p className="muted small agent-role">{agent.role}</p>
+          {selectedAgent && (() => {
+            const agent = selectedAgent;
+            const remaining = getRemainingBudgetStroops(agent);
+            const utilPct = getBudgetUtilizationPct(agent);
+            const accountUrl = explorerContract(agent.account);
+            return (
+              <article className="agent-card selected compact-agent">
+                <div className="agent-head">
+                  <div>
+                    <div className="agent-name-row">
+                      <h3>{agent.name}</h3>
+                      <span
+                        className={
+                          agent.status === "Settled"
+                            ? "status-pill settled"
+                            : agent.status === "Bidding"
+                              ? "status-pill bidding"
+                              : "status-pill active"
+                        }
+                      >
+                        {agent.status}
+                      </span>
                     </div>
+                    <p className="muted small agent-role">{agent.role}</p>
+                  </div>
+                </div>
+
+                <div className="agent-wallet-row">
+                  <span className="muted small">Stellar Account</span>
+                  <div className="agent-wallet-controls">
+                    {accountUrl ? (
+                      <a href={accountUrl} target="_blank" rel="noreferrer" title={agent.account}>
+                        {shortHash(agent.account)} ↗
+                      </a>
+                    ) : (
+                      <code>{shortHash(agent.account)}</code>
+                    )}
                     <button
                       type="button"
-                      className={isSelected ? "mini-btn active" : "mini-btn"}
-                      onClick={() => onSelectAgent(agent.id)}
+                      className="icon-copy-btn"
+                      onClick={() => copyAddress(agent.id, agent.account)}
+                      aria-label={`Copy ${agent.name} Stellar address`}
                     >
-                      {isSelected ? "Selected" : "Select & Buy"}
+                      {copiedId === agent.id ? "Copied" : "Copy"}
                     </button>
                   </div>
+                </div>
 
-                  {/* Stellar Wallet / Contract Address with Copy + Explorer */}
-                  <div className="agent-wallet-row">
-                    <span className="muted small">Stellar Account</span>
-                    <div className="agent-wallet-controls">
-                      {accountUrl ? (
-                        <a
-                          href={accountUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={agent.account}
-                        >
-                          {shortHash(agent.account)} ↗
-                        </a>
-                      ) : (
-                        <code>{shortHash(agent.account)}</code>
-                      )}
+                <div className="agent-metrics">
+                  <div>
+                    <span className="muted small">USDC Balance</span>
+                    <strong>{formatStroops(agent.usdcBalanceStroops)}</strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Remaining Cap</span>
+                    <strong>{formatStroops(remaining)}</strong>
+                  </div>
+                  <div>
+                    <span className="muted small">Spend Cap</span>
+                    <strong>{formatStroops(agent.spendCapStroops)}</strong>
+                  </div>
+                </div>
+
+                <div className="budget-bar-wrap" aria-label={`${agent.name} spend cap utilization`}>
+                  <div className="budget-bar-track">
+                    <div
+                      className="budget-bar-fill"
+                      style={{ width: `${Math.max(utilPct, agent.spentStroops > 0 ? 4 : 0)}%` }}
+                    />
+                  </div>
+                  <div className="budget-bar-meta">
+                    <span className="muted small">
+                      Spent: {formatStroops(agent.spentStroops)} ({utilPct}%)
+                    </span>
+                    <div className="agent-sec-badges">
+                      <span className={agent.mldsaVerified ? "badge ok" : "badge"}>ML-DSA-65</span>
+                      <span className={agent.zkVerified ? "badge ok" : "badge"}>ZK Groth16</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })()}
+
+          <details
+            className="disclosure inline-disclosure compare-disclosure"
+            open={disclosures.compareAgents}
+            onToggle={(e) => onToggleDisclosure("compareAgents", e.currentTarget.open)}
+          >
+            <summary className="disclosure-summary compact">
+              <span className="disclosure-title">Compare All {buying.agents.length} Agents</span>
+              <Chevron />
+            </summary>
+            <div className="agent-list">
+              {buying.agents.map((agent) => {
+                const remaining = getRemainingBudgetStroops(agent);
+                const utilPct = getBudgetUtilizationPct(agent);
+                const isSelected = agent.id === buying.selectedAgentId;
+                const accountUrl = explorerContract(agent.account);
+                return (
+                  <article key={agent.id} className={isSelected ? "agent-card selected" : "agent-card"}>
+                    <div className="agent-head">
+                      <div>
+                        <div className="agent-name-row">
+                          <h3>{agent.name}</h3>
+                          <span
+                            className={
+                              agent.status === "Settled"
+                                ? "status-pill settled"
+                                : agent.status === "Bidding"
+                                  ? "status-pill bidding"
+                                  : "status-pill active"
+                            }
+                          >
+                            {agent.status}
+                          </span>
+                        </div>
+                        <p className="muted small agent-role">{agent.role}</p>
+                      </div>
                       <button
                         type="button"
-                        className="icon-copy-btn"
-                        onClick={() => copyAddress(agent.id, agent.account)}
-                        aria-label={`Copy ${agent.name} Stellar address`}
+                        className={isSelected ? "mini-btn active" : "mini-btn"}
+                        onClick={() => onSelectAgent(agent.id)}
                       >
-                        {copiedId === agent.id ? "Copied" : "Copy"}
+                        {isSelected ? "Selected" : "Select & Buy"}
                       </button>
                     </div>
-                  </div>
-
-                  {/* USDC Balance + Spend Cap Metrics */}
-                  <div className="agent-metrics">
-                    <div>
-                      <span className="muted small">USDC Balance</span>
-                      <strong>{formatStroops(agent.usdcBalanceStroops)}</strong>
+                    <div className="agent-wallet-row">
+                      <span className="muted small">Stellar Account</span>
+                      <div className="agent-wallet-controls">
+                        {accountUrl ? (
+                          <a href={accountUrl} target="_blank" rel="noreferrer" title={agent.account}>
+                            {shortHash(agent.account)} ↗
+                          </a>
+                        ) : (
+                          <code>{shortHash(agent.account)}</code>
+                        )}
+                        <button
+                          type="button"
+                          className="icon-copy-btn"
+                          onClick={() => copyAddress(`compare-${agent.id}`, agent.account)}
+                          aria-label={`Copy ${agent.name} Stellar address`}
+                        >
+                          {copiedId === `compare-${agent.id}` ? "Copied" : "Copy"}
+                        </button>
+                      </div>
                     </div>
-                    <div>
-                      <span className="muted small">Remaining Cap</span>
-                      <strong>{formatStroops(remaining)}</strong>
+                    <div className="agent-metrics">
+                      <div>
+                        <span className="muted small">USDC Balance</span>
+                        <strong>{formatStroops(agent.usdcBalanceStroops)}</strong>
+                      </div>
+                      <div>
+                        <span className="muted small">Remaining Cap</span>
+                        <strong>{formatStroops(remaining)}</strong>
+                      </div>
+                      <div>
+                        <span className="muted small">Spend Cap</span>
+                        <strong>{formatStroops(agent.spendCapStroops)}</strong>
+                      </div>
                     </div>
-                    <div>
-                      <span className="muted small">Spend Cap</span>
-                      <strong>{formatStroops(agent.spendCapStroops)}</strong>
-                    </div>
-                  </div>
-
-                  {/* Spend Cap Utilization Bar */}
-                  <div className="budget-bar-wrap" aria-label={`${agent.name} spend cap utilization`}>
-                    <div className="budget-bar-track">
-                      <div
-                        className="budget-bar-fill"
-                        style={{
-                          width: `${Math.max(utilPct, agent.spentStroops > 0 ? 4 : 0)}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="budget-bar-meta">
+                    <div className="budget-bar-wrap">
+                      <div className="budget-bar-track">
+                        <div
+                          className="budget-bar-fill"
+                          style={{ width: `${Math.max(utilPct, agent.spentStroops > 0 ? 4 : 0)}%` }}
+                        />
+                      </div>
                       <span className="muted small">
                         Spent: {formatStroops(agent.spentStroops)} ({utilPct}%)
                       </span>
-                      <div className="agent-sec-badges">
-                        <span className={agent.mldsaVerified ? "badge ok" : "badge"}>
-                          ML-DSA-65
-                        </span>
-                        <span className={agent.zkVerified ? "badge ok" : "badge"}>
-                          ZK Groth16
-                        </span>
-                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+          </details>
         </section>
       </main>
 
-      {/* 4. Recent Purchases & Settled Orders Ledger + Verified Mainnet Contracts */}
-      <section className="bottom-grid">
+      {/* 4. Compact ledger + collapsible x402 receipts + collapsible contracts */}
+      <section className="bottom-stack">
         <article className="panel ledger-panel" aria-labelledby="ledger-title">
-          <div className="panel-head">
+          <div className="panel-head compact-head">
             <div>
               <h2 id="ledger-title">Recent Purchases &amp; Settled Orders</h2>
               <p className="muted small">
-                Real Stellar Mainnet Auction #1 settlement, x402 USDC receipts, and interactive
-                simulated orders.
+                Mainnet Auction #1 and new simulated orders stay visible. x402 receipts are one tap away.
               </p>
             </div>
             <div className="filter-pills" role="tablist" aria-label="Filter purchases">
@@ -866,7 +999,10 @@ export function App() {
                   role="tab"
                   aria-selected={orderFilter === key}
                   className={orderFilter === key ? "filter-pill active" : "filter-pill"}
-                  onClick={() => setOrderFilter(key)}
+                  onClick={() => {
+                    setOrderFilter(key);
+                    if (key === "x402") onToggleDisclosure("x402Receipts", true);
+                  }}
                 >
                   {label}
                 </button>
@@ -874,101 +1010,151 @@ export function App() {
             </div>
           </div>
 
-          {filteredOrders.length === 0 ? (
-            <p className="muted small" style={{ marginTop: 14 }}>
-              No orders in this filter yet. Use the Buy Now console above to run an interactive
-              sealed-bid purchase.
-            </p>
-          ) : (
+          {orderFilter !== "x402" && (
             <ul className="order-list">
-              {filteredOrders.map((order) => (
-                <li key={order.id} className="order-row">
-                  <div className="order-main">
-                    <div className="order-title-line">
-                      <strong>{order.itemTitle}</strong>
-                      <span
-                        className={order.mode === "mainnet_verified" ? "badge ok" : "badge sim"}
-                      >
-                        {order.status}
-                      </span>
-                    </div>
-                    <p className="muted small order-sub">
-                      {order.agentName} · {order.vendor} ·{" "}
-                      {new Date(order.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-
-                  <div className="order-right">
-                    <strong className="order-amount">
-                      {formatStroops(order.amountStroops, "USDC")}
-                    </strong>
-                    <div className="order-badges">
-                      <span className="badge">{order.proofBadge}</span>
-                      {order.txHash ? (
-                        <a
-                          href={explorerTx(order.txHash)}
-                          target="_blank"
-                          rel="noreferrer"
-                          title={order.txHash}
-                          className="tx-link"
-                        >
-                          {shortHash(order.txHash)} ↗
-                        </a>
-                      ) : (
-                        <span className="muted small">
-                          {order.commitmentPreview ?? "Local sim"}
+              {ledger.featured
+                .filter((order) => {
+                  if (orderFilter === "mainnet") {
+                    return order.mode === "mainnet_verified" && order.proofBadge === "BN254 Groth16";
+                  }
+                  if (orderFilter === "sim") return order.mode === "interactive_sim";
+                  return true;
+                })
+                .map((order) => (
+                  <li key={order.id} className="order-row">
+                    <div className="order-main">
+                      <div className="order-title-line">
+                        <strong>{order.itemTitle}</strong>
+                        <span className={order.mode === "mainnet_verified" ? "badge ok" : "badge sim"}>
+                          {order.status}
                         </span>
-                      )}
+                      </div>
+                      <p className="muted small order-sub">
+                        {order.agentName} · {order.vendor} · {new Date(order.createdAt).toLocaleString()}
+                      </p>
                     </div>
-                  </div>
-                </li>
-              ))}
+                    <div className="order-right">
+                      <strong className="order-amount">{formatStroops(order.amountStroops, "USDC")}</strong>
+                      <div className="order-badges">
+                        <span className="badge">{order.proofBadge}</span>
+                        {order.txHash ? (
+                          <a
+                            href={explorerTx(order.txHash)}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={order.txHash}
+                            className="tx-link"
+                          >
+                            {shortHash(order.txHash)} ↗
+                          </a>
+                        ) : (
+                          <span className="muted small">{order.commitmentPreview ?? "Local sim"}</span>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
             </ul>
+          )}
+
+          {orderFilter !== "mainnet" && orderFilter !== "sim" && (
+            <details
+              className="disclosure inline-disclosure x402-disclosure"
+              open={disclosures.x402Receipts}
+              onToggle={(e) => onToggleDisclosure("x402Receipts", e.currentTarget.open)}
+            >
+              <summary className="disclosure-summary compact">
+                <span className="disclosure-title">{x402ReceiptsSummaryLabel(ledger)}</span>
+                <Chevron />
+              </summary>
+              <ul className="order-list">
+                {ledger.x402.map((order) => (
+                  <li key={order.id} className="order-row">
+                    <div className="order-main">
+                      <div className="order-title-line">
+                        <strong>{order.itemTitle}</strong>
+                        <span className="badge ok">{order.status}</span>
+                      </div>
+                      <p className="muted small order-sub">
+                        {order.agentName} · {order.vendor} · {new Date(order.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="order-right">
+                      <strong className="order-amount">{formatStroops(order.amountStroops, "USDC")}</strong>
+                      <div className="order-badges">
+                        <span className="badge">{order.proofBadge}</span>
+                        {order.txHash && (
+                          <a
+                            href={explorerTx(order.txHash)}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={order.txHash}
+                            className="tx-link"
+                          >
+                            {shortHash(order.txHash)} ↗
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </article>
 
-        <article className="panel contracts-panel" aria-labelledby="contracts-title">
-          <h2 id="contracts-title">Verified Mainnet Contracts</h2>
-          <p className="muted small" style={{ marginTop: 4 }}>
-            Deployed on {proof.networkLabel} in real Circle USDC. Every address links to Stellar
-            Expert.
-          </p>
-          <ul className="contracts-list">
-            <li>
-              <span>AgentVault Escrow</span>
-              <a href={explorerContract(proof.contractId)} target="_blank" rel="noreferrer">
-                {shortHash(proof.contractId)} ↗
+        <details
+          className="disclosure contracts-disclosure"
+          open={disclosures.mainnetContracts}
+          onToggle={(e) => onToggleDisclosure("mainnetContracts", e.currentTarget.open)}
+        >
+          <summary className="disclosure-summary">
+            <span className="disclosure-title" id="contracts-title">
+              Verified Stellar Mainnet Contracts ({contractLinkCount})
+            </span>
+            <span className="muted small disclosure-hint">Escrow, Circle USDC, settlement, ML-DSA-65 accounts</span>
+            <Chevron />
+          </summary>
+          <div className="contracts-panel-body">
+            <p className="muted small">
+              Deployed on {proof.networkLabel} in real Circle USDC. Every address links to Stellar Expert.
+            </p>
+            <ul className="contracts-list">
+              <li>
+                <span>AgentVault Escrow</span>
+                <a href={explorerContract(proof.contractId)} target="_blank" rel="noreferrer">
+                  {shortHash(proof.contractId)} ↗
+                </a>
+              </li>
+              <li>
+                <span>Circle USDC SAC</span>
+                <a href={explorerContract(proof.usdcSac)} target="_blank" rel="noreferrer">
+                  {shortHash(proof.usdcSac)} ↗
+                </a>
+              </li>
+              <li>
+                <span>Auction #1 Settlement Tx</span>
+                <a href={explorerTx(proof.settlementTx)} target="_blank" rel="noreferrer">
+                  {shortHash(proof.settlementTx)} ↗
+                </a>
+              </li>
+              {contracts?.mldsaAccounts &&
+                Object.entries(contracts.mldsaAccounts).map(([role, id]) => (
+                  <li key={role}>
+                    <span style={{ textTransform: "capitalize" }}>{role} ML-DSA-65</span>
+                    <a href={explorerContract(id)} target="_blank" rel="noreferrer">
+                      {shortHash(id)} ↗
+                    </a>
+                  </li>
+                ))}
+            </ul>
+            <div className="contracts-footer">
+              <a href="https://github.com/vwfest/agentvault" target="_blank" rel="noreferrer">
+                GitHub Repository (MIT / Apache-2.0) ↗
               </a>
-            </li>
-            <li>
-              <span>Circle USDC SAC</span>
-              <a href={explorerContract(proof.usdcSac)} target="_blank" rel="noreferrer">
-                {shortHash(proof.usdcSac)} ↗
-              </a>
-            </li>
-            <li>
-              <span>Auction #1 Settlement Tx</span>
-              <a href={explorerTx(proof.settlementTx)} target="_blank" rel="noreferrer">
-                {shortHash(proof.settlementTx)} ↗
-              </a>
-            </li>
-            {contracts?.mldsaAccounts &&
-              Object.entries(contracts.mldsaAccounts).map(([role, id]) => (
-                <li key={role}>
-                  <span style={{ textTransform: "capitalize" }}>{role} ML-DSA-65</span>
-                  <a href={explorerContract(id)} target="_blank" rel="noreferrer">
-                    {shortHash(id)} ↗
-                  </a>
-                </li>
-              ))}
-          </ul>
-
-          <div className="contracts-footer">
-            <a href="https://github.com/vwfest/agentvault" target="_blank" rel="noreferrer">
-              GitHub Repository (MIT / Apache-2.0) ↗
-            </a>
+            </div>
           </div>
-        </article>
+        </details>
       </section>
     </div>
   );

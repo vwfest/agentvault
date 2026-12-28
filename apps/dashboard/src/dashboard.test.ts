@@ -537,3 +537,86 @@ test("buildPurchaseConfirmation: produces honest Mainnet vs Interactive Sim conf
     assert.ok(simConf.commitmentPreview?.startsWith("sim-"));
   }
 });
+
+
+// ============================================================================
+// 7. Collapsible dropdown / accordion state
+// ============================================================================
+
+import {
+  DASHBOARD_DISCLOSURES,
+  collapseAllDisclosures,
+  countOpenDisclosures,
+  defaultDisclosureState,
+  isDisclosureId,
+  partitionLedgerOrders,
+  toggleDisclosure,
+  x402ReceiptsSummaryLabel,
+} from "./buyingEngine.ts";
+
+test("dropdowns: every collapsible section starts collapsed", () => {
+  const state = defaultDisclosureState();
+  assert.equal(DASHBOARD_DISCLOSURES.length, 6);
+  assert.equal(countOpenDisclosures(state), 0);
+  for (const id of DASHBOARD_DISCLOSURES) {
+    assert.equal(state[id], false, `${id} should start collapsed`);
+  }
+});
+
+test("dropdowns: toggle opens and closes independently, unknown ids are ignored", () => {
+  const closed = defaultDisclosureState();
+  const opened = toggleDisclosure(closed, "walkthrough");
+  assert.equal(opened.walkthrough, true);
+  assert.equal(opened.compareAgents, false);
+  assert.equal(closed.walkthrough, false, "toggle must not mutate previous state");
+  assert.equal(countOpenDisclosures(opened), 1);
+
+  const closedAgain = toggleDisclosure(opened, "walkthrough");
+  assert.equal(closedAgain.walkthrough, false);
+
+  const forced = toggleDisclosure(closed, "x402Receipts", true);
+  assert.equal(forced.x402Receipts, true);
+  const forcedClosed = toggleDisclosure(forced, "x402Receipts", false);
+  assert.equal(forcedClosed.x402Receipts, false);
+
+  const ignored = toggleDisclosure(opened, "not-a-disclosure");
+  assert.deepEqual(ignored, opened);
+  assert.equal(isDisclosureId("receiptDetails"), true);
+  assert.equal(isDisclosureId("__proto__"), false);
+
+  const reset = collapseAllDisclosures();
+  assert.equal(countOpenDisclosures(reset), 0);
+});
+
+test("ledger partition: featured keeps Mainnet auction + sims, x402 receipts tuck away with exact total", () => {
+  const state = hydrateBuyingStateFromSnapshot(demoSnapshot);
+  const part = partitionLedgerOrders(state.orders);
+  assert.equal(part.featured.length, 1);
+  assert.equal(part.featured[0].txHash, MAINNET_SETTLEMENT_TX);
+  assert.equal(part.x402.length, 8);
+  assert.equal(part.x402TotalStroops, 80_000);
+  assert.equal(
+    x402ReceiptsSummaryLabel(part),
+    "x402 Micropayment Receipts (8 · 0.008 USDC total)",
+  );
+
+  const sim = executeSimulatedPurchase(state, {
+    agentId: "coder",
+    itemTitle: "Audit Pack",
+    vendor: "ComputeMesh",
+    amountUsdc: "0.050",
+    idempotencyKey: "ledger-sim-1",
+  });
+  assert.equal(sim.ok, true);
+  if (sim.ok) {
+    const next = partitionLedgerOrders(sim.state.orders);
+    assert.equal(next.featured.length, 2);
+    assert.equal(next.featured[0].mode, "interactive_sim");
+    assert.equal(next.x402.length, 8);
+  }
+
+  const empty = partitionLedgerOrders([]);
+  assert.equal(empty.featured.length, 0);
+  assert.equal(empty.x402.length, 0);
+  assert.equal(empty.x402TotalStroops, 0);
+});

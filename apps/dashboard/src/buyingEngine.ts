@@ -802,3 +802,87 @@ export function buildPurchaseConfirmation(order: PurchaseOrder): PurchaseConfirm
     createdAt: order.createdAt,
   };
 }
+
+
+// ============================================================================
+// Compact dropdown / accordion state (all collapsed by default)
+// ============================================================================
+
+export const DASHBOARD_DISCLOSURES = [
+  "walkthrough",
+  "compareAgents",
+  "customizeOrder",
+  "receiptDetails",
+  "x402Receipts",
+  "mainnetContracts",
+] as const;
+
+export type DisclosureId = (typeof DASHBOARD_DISCLOSURES)[number];
+export type DisclosureState = Record<DisclosureId, boolean>;
+
+/** Every dropdown/accordion starts collapsed so the dashboard stays compact. */
+export function defaultDisclosureState(): DisclosureState {
+  return {
+    walkthrough: false,
+    compareAgents: false,
+    customizeOrder: false,
+    receiptDetails: false,
+    x402Receipts: false,
+    mainnetContracts: false,
+  };
+}
+
+export function isDisclosureId(value: unknown): value is DisclosureId {
+  return (
+    typeof value === "string" &&
+    (DASHBOARD_DISCLOSURES as readonly string[]).includes(value)
+  );
+}
+
+/** Toggles one disclosure; unknown ids leave the state unchanged (returns a new object). */
+export function toggleDisclosure(
+  state: DisclosureState,
+  id: unknown,
+  forceOpen?: boolean,
+): DisclosureState {
+  if (!isDisclosureId(id)) return { ...state };
+  const next = typeof forceOpen === "boolean" ? forceOpen : !state[id];
+  return { ...state, [id]: next };
+}
+
+export function collapseAllDisclosures(): DisclosureState {
+  return defaultDisclosureState();
+}
+
+export function countOpenDisclosures(state: DisclosureState): number {
+  return DASHBOARD_DISCLOSURES.filter((id) => state[id] === true).length;
+}
+
+export interface LedgerPartition {
+  /** Mainnet Auction settlement(s) plus any newly executed simulated orders. */
+  featured: PurchaseOrder[];
+  /** x402 per-call Circle USDC micropayment receipts (tucked behind a dropdown). */
+  x402: PurchaseOrder[];
+  x402TotalStroops: number;
+}
+
+export function partitionLedgerOrders(orders: readonly PurchaseOrder[]): LedgerPartition {
+  const featured: PurchaseOrder[] = [];
+  const x402: PurchaseOrder[] = [];
+  let x402TotalStroops = 0;
+  for (const order of orders) {
+    if (order.proofBadge === "x402 Micropayment") {
+      x402.push(order);
+      const amt = Number.isFinite(order.amountStroops) ? Math.max(0, Math.floor(order.amountStroops)) : 0;
+      x402TotalStroops += amt;
+    } else {
+      featured.push(order);
+    }
+  }
+  return { featured, x402, x402TotalStroops };
+}
+
+export function x402ReceiptsSummaryLabel(partition: LedgerPartition): string {
+  const n = partition.x402.length;
+  return `x402 Micropayment Receipts (${n} · ${formatStroops(partition.x402TotalStroops)} total)`;
+}
