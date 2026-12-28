@@ -366,3 +366,90 @@ fn measures_combined_mldsa_and_groth16_submit() {
     std::println!("Combined ML-DSA-65 + BN254 Groth16 submit memory bytes: {mem}");
     assert!(cpu < 100_000_000, "combined auth+submit exceeded 100M CPU: {cpu}");
 }
+
+#[test]
+fn test_single_bit_flip_in_signature_rejected() {
+    let env = Env::default();
+    let signer = generate_keypair(21);
+    let account = create_account(&env, &signer);
+    let payload = BytesN::random(&env);
+    let raw_sig: [u8; SIGNATURE_LEN] = signer
+        .sign_deterministic(payload.to_array().as_slice(), CONTEXT)
+        .unwrap()
+        .encode()
+        .into();
+
+    for idx in [0usize, SIGNATURE_LEN / 2, SIGNATURE_LEN - 1] {
+        let mut flipped = raw_sig;
+        flipped[idx] ^= 0x01;
+        let bad_sig: Val = BytesN::<SIGNATURE_LEN>::from_array(&env, &flipped).into_val(&env);
+        let res = env.try_invoke_contract_check_auth::<Error>(
+            &account,
+            &payload,
+            bad_sig,
+            &vec![&env],
+        );
+        assert_eq!(
+            res,
+            Err(Ok(invalid_signature_error())),
+            "expected single-bit flip at byte {idx} to be rejected"
+        );
+    }
+}
+
+#[test]
+fn test_all_zero_and_all_ff_signatures_rejected() {
+    let env = Env::default();
+    let signer = generate_keypair(22);
+    let account = create_account(&env, &signer);
+    let payload = BytesN::random(&env);
+
+    for fill in [0x00u8, 0xffu8] {
+        let bad_sig: Val = BytesN::<SIGNATURE_LEN>::from_array(&env, &[fill; SIGNATURE_LEN]).into_val(&env);
+        let res = env.try_invoke_contract_check_auth::<Error>(
+            &account,
+            &payload,
+            bad_sig,
+            &vec![&env],
+        );
+        assert_eq!(
+            res,
+            Err(Ok(invalid_signature_error())),
+            "expected {fill:#04x}-filled signature to be rejected"
+        );
+    }
+}
+
+#[test]
+fn test_corrupted_public_key_rejects_valid_signature() {
+    let env = Env::default();
+    let signer = generate_keypair(23);
+    let mut pk_bytes: [u8; PUBLIC_KEY_LEN] = signer.verifying_key().encode().into();
+    pk_bytes[100] ^= 0x01;
+    let corrupted_pk = BytesN::from_array(&env, &pk_bytes);
+    let account = env.register(MlDsaAccount, MlDsaAccountArgs::__constructor(&corrupted_pk));
+
+    let payload = BytesN::random(&env);
+    let sig = sign(&env, &signer, &payload, CONTEXT);
+    let res = env.try_invoke_contract_check_auth::<Error>(
+        &account,
+        &payload,
+        sig,
+        &vec![&env],
+    );
+    assert_eq!(res, Err(Ok(invalid_signature_error())));
+}
+
+#[test]
+fn test_owner_and_pubkey_hash_match_deployed_key() {
+    let env = Env::default();
+    let signer = generate_keypair(24);
+    let pk_bytes: [u8; PUBLIC_KEY_LEN] = signer.verifying_key().encode().into();
+    let pk = BytesN::from_array(&env, &pk_bytes);
+    let account_id = env.register(MlDsaAccount, MlDsaAccountArgs::__constructor(&pk));
+    let client = super::MlDsaAccountClient::new(&env, &account_id);
+
+    assert_eq!(client.owner(), pk);
+    let expected_hash: BytesN<32> = env.crypto().sha256(&pk.into()).into();
+    assert_eq!(client.owner_pubkey_hash(), expected_hash);
+}

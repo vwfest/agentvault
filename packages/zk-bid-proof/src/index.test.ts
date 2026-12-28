@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import {
   bidderHash,
+  bigIntToBytes32,
   computeCommitment,
   encodeProof,
   proveBid,
@@ -104,4 +105,132 @@ test("encoded proof uses Soroban G1/G2 lengths", async () => {
   assert.equal(encoded.a.length, 64);
   assert.equal(encoded.b.length, 128);
   assert.equal(encoded.c.length, 64);
+});
+
+test("proves boundary bid equal to 1 stroop", async () => {
+  const proof = await proveBid({
+    auctionId: 10n,
+    maxBudget: 50_0000000n,
+    bidder: BIDDER,
+    role: "coder",
+    bidAmount: 1n,
+    salt: randomSalt(),
+  });
+  assert.equal(await verifyProofLocally(proof.proof, proof.publicSignals), true);
+});
+
+test("proves boundary bid equal to exact max_budget", async () => {
+  const maxBudget = 50_0000000n;
+  const proof = await proveBid({
+    auctionId: 11n,
+    maxBudget,
+    bidder: BIDDER,
+    role: "designer",
+    bidAmount: maxBudget,
+    salt: randomSalt(),
+  });
+  assert.equal(await verifyProofLocally(proof.proof, proof.publicSignals), true);
+});
+
+test("rejects negative bid, non-positive max_budget, and u64 overflow before proving", async () => {
+  const u64Overflow = (1n << 64n);
+  await assert.rejects(
+    () =>
+      proveBid({
+        auctionId: 1n,
+        maxBudget: 50_0000000n,
+        bidder: BIDDER,
+        role: "coder",
+        bidAmount: -1n,
+        salt: randomSalt(),
+      }),
+    /greater than zero/,
+  );
+  await assert.rejects(
+    () =>
+      proveBid({
+        auctionId: 1n,
+        maxBudget: 0n,
+        bidder: BIDDER,
+        role: "coder",
+        bidAmount: 1n,
+        salt: randomSalt(),
+      }),
+    /max_budget|exceeds/i,
+  );
+  await assert.rejects(
+    () =>
+      proveBid({
+        auctionId: 1n,
+        maxBudget: -5n,
+        bidder: BIDDER,
+        role: "coder",
+        bidAmount: 1n,
+        salt: randomSalt(),
+      }),
+    /max_budget|exceeds/i,
+  );
+  await assert.rejects(
+    () =>
+      proveBid({
+        auctionId: 1n,
+        maxBudget: u64Overflow,
+        bidder: BIDDER,
+        role: "coder",
+        bidAmount: 1n,
+        salt: randomSalt(),
+      }),
+    /u64|budget|range/i,
+  );
+});
+
+test("tampered proof pi_a, pi_b, and pi_c fail local verification", async () => {
+  const proof = await proveBid({
+    auctionId: 12n,
+    maxBudget: 50_0000000n,
+    bidder: BIDDER,
+    role: "copywriter",
+    bidAmount: 15_0000000n,
+    salt: randomSalt(),
+  });
+
+  const flip = (val: string) => (BigInt(val) + 1n).toString();
+
+  const badA = { ...proof.proof, pi_a: [flip(proof.proof.pi_a[0]), proof.proof.pi_a[1], proof.proof.pi_a[2]] };
+  assert.equal(await verifyProofLocally(badA, proof.publicSignals), false);
+
+  const badB = {
+    ...proof.proof,
+    pi_b: [
+      [flip(proof.proof.pi_b[0][0]), proof.proof.pi_b[0][1]],
+      proof.proof.pi_b[1],
+      proof.proof.pi_b[2],
+    ],
+  };
+  assert.equal(await verifyProofLocally(badB, proof.publicSignals), false);
+
+  const badC = { ...proof.proof, pi_c: [flip(proof.proof.pi_c[0]), proof.proof.pi_c[1], proof.proof.pi_c[2]] };
+  assert.equal(await verifyProofLocally(badC, proof.publicSignals), false);
+});
+
+test("tampered commitment, max_budget, and bidder_hash public signals fail verification", async () => {
+  const proof = await proveBid({
+    auctionId: 13n,
+    maxBudget: 50_0000000n,
+    bidder: BIDDER,
+    role: "coder",
+    bidAmount: 20_0000000n,
+    salt: randomSalt(),
+  });
+  // Public signals: [commitment, auction_id, max_budget, bidder_hash]
+  for (const idx of [0, 2, 3]) {
+    const tampered = [...proof.publicSignals];
+    tampered[idx] = (BigInt(tampered[idx]) + 1n).toString();
+    assert.equal(await verifyProofLocally(proof.proof, tampered), false);
+  }
+});
+
+test("bigIntToBytes32 rejects negative and >32-byte field elements", () => {
+  assert.throws(() => bigIntToBytes32(-1n), /negative/);
+  assert.throws(() => bigIntToBytes32(1n << 256n), /exceeds 32 bytes/);
 });

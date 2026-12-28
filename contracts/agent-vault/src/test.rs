@@ -549,3 +549,405 @@ fn measures_groth16_and_submit_budget() {
     std::println!("submit_sealed_bid Groth16 memory bytes: {submit_mem}");
     assert!(submit_cpu < 100_000_000);
 }
+
+#[test]
+fn boundary_bid_one_stroop_and_exact_max_budget() {
+    let (env, client, _admin, token_addr, token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let bidder_min = Address::generate(&env);
+    let bidder_max = Address::generate(&env);
+    let budget = 50_0000000i128;
+    token_admin.mint(&poster, &(budget * 2));
+
+    // Auction A: winning bid == 1 stroop (minimum positive bid)
+    let id_min = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 31));
+    let nonce_min = salt(&env, 31);
+    let role = symbol_short!("coder");
+    let proven_min = prove_bid(&env, id_min, budget, &bidder_min, "coder", 1, &nonce_min);
+    client.submit_sealed_bid(
+        &id_min,
+        &bidder_min,
+        &proven_min.commitment,
+        &Bytes::from_slice(&env, b"min"),
+        &hash(&env, 1),
+        &hash(&env, 2),
+        &proven_min.proof,
+        &role,
+    );
+
+    // Auction B: winning bid == exact max_budget (zero refund to poster)
+    let id_max = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 32));
+    let nonce_max = salt(&env, 32);
+    let proven_max = prove_bid(&env, id_max, budget, &bidder_max, "coder", budget, &nonce_max);
+    client.submit_sealed_bid(
+        &id_max,
+        &bidder_max,
+        &proven_max.commitment,
+        &Bytes::from_slice(&env, b"max"),
+        &hash(&env, 3),
+        &hash(&env, 4),
+        &proven_max.proof,
+        &role,
+    );
+
+    env.ledger().with_mut(|li| li.timestamp = 2_500);
+    client.reveal_bid(&id_min, &bidder_min, &1, &nonce_min, &role);
+    client.reveal_bid(&id_max, &bidder_max, &budget, &nonce_max, &role);
+
+    env.ledger().with_mut(|li| li.timestamp = 3_000);
+    client.clear_auction(&id_min);
+    client.clear_auction(&id_max);
+
+    assert_eq!(token.balance(&bidder_min), 1);
+    assert_eq!(token.balance(&bidder_max), budget);
+    assert_eq!(token.balance(&poster), budget - 1);
+    assert_eq!(client.get_auction(&id_min).winning_bid, 1);
+    assert_eq!(client.get_auction(&id_max).winning_bid, budget);
+}
+
+#[test]
+fn tie_breaker_selects_lexicographically_smaller_address() {
+    let (env, client, _admin, token_addr, token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let a = Address::generate(&env);
+    let b = Address::generate(&env);
+    let expected_winner = if a < b { a.clone() } else { b.clone() };
+    let expected_loser = if a < b { b.clone() } else { a.clone() };
+
+    let budget = 50_0000000i128;
+    let tied_bid = 25_0000000i128;
+    token_admin.mint(&poster, &budget);
+    let id = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 33));
+
+    // Submit the larger address FIRST to prove tie-breaking is deterministic by address, not insertion order
+    let role = symbol_short!("coder");
+    let nonce_l = salt(&env, 33);
+    let nonce_w = salt(&env, 34);
+    let proven_l = prove_bid(&env, id, budget, &expected_loser, "coder", tied_bid, &nonce_l);
+    let proven_w = prove_bid(&env, id, budget, &expected_winner, "coder", tied_bid, &nonce_w);
+
+    client.submit_sealed_bid(
+        &id,
+        &expected_loser,
+        &proven_l.commitment,
+        &Bytes::from_slice(&env, b"l"),
+        &hash(&env, 1),
+        &hash(&env, 2),
+        &proven_l.proof,
+        &role,
+    );
+    client.submit_sealed_bid(
+        &id,
+        &expected_winner,
+        &proven_w.commitment,
+        &Bytes::from_slice(&env, b"w"),
+        &hash(&env, 3),
+        &hash(&env, 4),
+        &proven_w.proof,
+        &role,
+    );
+
+    env.ledger().with_mut(|li| li.timestamp = 2_000);
+    client.reveal_bid(&id, &expected_loser, &tied_bid, &nonce_l, &role);
+    client.reveal_bid(&id, &expected_winner, &tied_bid, &nonce_w, &role);
+
+    env.ledger().with_mut(|li| li.timestamp = 3_000);
+    client.clear_auction(&id);
+
+    let auction = client.get_auction(&id);
+    assert_eq!(auction.status, AuctionStatus::Cleared);
+    assert_eq!(auction.winner, Some(expected_winner.clone()));
+    assert_eq!(auction.winning_bid, tied_bid);
+    assert_eq!(token.balance(&expected_winner), tied_bid);
+    assert_eq!(token.balance(&expected_loser), 0);
+    assert_eq!(token.balance(&poster), budget - tied_bid);
+}
+
+#[test]
+fn unrevealed_bids_ignored_during_clear() {
+    let (env, client, _admin, token_addr, token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let ghost = Address::generate(&env);
+    let honest = Address::generate(&env);
+    let budget = 50_0000000i128;
+    token_admin.mint(&poster, &budget);
+    let id = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 35));
+
+    let role = symbol_short!("coder");
+    let nonce_g = salt(&env, 35);
+    let nonce_h = salt(&env, 36);
+    // Ghost commits a lower bid (10 USDC) but never reveals; honest commits & reveals 30 USDC
+    let proven_g = prove_bid(&env, id, budget, &ghost, "coder", 10_0000000, &nonce_g);
+    let proven_h = prove_bid(&env, id, budget, &honest, "coder", 30_0000000, &nonce_h);
+
+    client.submit_sealed_bid(
+        &id,
+        &ghost,
+        &proven_g.commitment,
+        &Bytes::from_slice(&env, b"g"),
+        &hash(&env, 1),
+        &hash(&env, 2),
+        &proven_g.proof,
+        &role,
+    );
+    client.submit_sealed_bid(
+        &id,
+        &honest,
+        &proven_h.commitment,
+        &Bytes::from_slice(&env, b"h"),
+        &hash(&env, 3),
+        &hash(&env, 4),
+        &proven_h.proof,
+        &role,
+    );
+
+    env.ledger().with_mut(|li| li.timestamp = 2_100);
+    client.reveal_bid(&id, &honest, &30_0000000, &nonce_h, &role);
+
+    env.ledger().with_mut(|li| li.timestamp = 3_000);
+    client.clear_auction(&id);
+
+    let auction = client.get_auction(&id);
+    assert_eq!(auction.status, AuctionStatus::Cleared);
+    assert_eq!(auction.winner, Some(honest.clone()));
+    assert_eq!(auction.winning_bid, 30_0000000);
+    assert_eq!(token.balance(&honest), 30_0000000);
+    assert_eq!(token.balance(&ghost), 0);
+    assert_eq!(token.balance(&poster), 20_0000000);
+}
+
+#[test]
+fn zero_bids_committed_cancels_and_refunds_poster() {
+    let (env, client, _admin, token_addr, token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let budget = 40_0000000i128;
+    token_admin.mint(&poster, &budget);
+    let id = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 37));
+    assert_eq!(token.balance(&poster), 0);
+
+    env.ledger().with_mut(|li| li.timestamp = 3_000);
+    client.clear_auction(&id);
+
+    let auction = client.get_auction(&id);
+    assert_eq!(auction.status, AuctionStatus::Cancelled);
+    assert_eq!(auction.winner, None);
+    assert_eq!(token.balance(&poster), budget);
+
+    // Double-clear on a Cancelled auction must fail
+    assert!(client.try_clear_auction(&id).is_err());
+}
+
+#[test]
+fn rejects_double_clear_after_settlement() {
+    let (env, client, _admin, token_addr, _token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let bidder = Address::generate(&env);
+    let budget = 50_0000000i128;
+    token_admin.mint(&poster, &budget);
+    let id = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 38));
+
+    let role = symbol_short!("coder");
+    let nonce = salt(&env, 38);
+    let proven = prove_bid(&env, id, budget, &bidder, "coder", 20_0000000, &nonce);
+    client.submit_sealed_bid(
+        &id,
+        &bidder,
+        &proven.commitment,
+        &Bytes::from_slice(&env, b"enc"),
+        &hash(&env, 1),
+        &hash(&env, 2),
+        &proven.proof,
+        &role,
+    );
+
+    env.ledger().with_mut(|li| li.timestamp = 2_000);
+    client.reveal_bid(&id, &bidder, &20_0000000, &nonce, &role);
+
+    env.ledger().with_mut(|li| li.timestamp = 3_000);
+    client.clear_auction(&id);
+    assert_eq!(client.get_auction(&id).status, AuctionStatus::Cleared);
+
+    // Replaying clear_auction must error
+    assert!(client.try_clear_auction(&id).is_err());
+}
+
+#[test]
+fn rejects_late_reveal_double_reveal_unknown_bidder_and_invalid_amounts() {
+    let (env, client, _admin, token_addr, _token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let bidder = Address::generate(&env);
+    let stranger = Address::generate(&env);
+    let budget = 50_0000000i128;
+    token_admin.mint(&poster, &budget);
+    let id = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 39));
+
+    let role = symbol_short!("coder");
+    let nonce = salt(&env, 39);
+    let proven = prove_bid(&env, id, budget, &bidder, "coder", 20_0000000, &nonce);
+    client.submit_sealed_bid(
+        &id,
+        &bidder,
+        &proven.commitment,
+        &Bytes::from_slice(&env, b"enc"),
+        &hash(&env, 1),
+        &hash(&env, 2),
+        &proven.proof,
+        &role,
+    );
+
+    env.ledger().with_mut(|li| li.timestamp = 2_500);
+    // Stranger who never committed
+    assert!(client.try_reveal_bid(&id, &stranger, &20_0000000, &nonce, &role).is_err());
+    // Invalid reveal amounts: 0, -1, max_budget + 1
+    assert!(client.try_reveal_bid(&id, &bidder, &0, &nonce, &role).is_err());
+    assert!(client.try_reveal_bid(&id, &bidder, &-1, &nonce, &role).is_err());
+    assert!(client.try_reveal_bid(&id, &bidder, &(budget + 1), &nonce, &role).is_err());
+    // Wrong role (same amount + salt)
+    assert!(client.try_reveal_bid(&id, &bidder, &20_0000000, &nonce, &symbol_short!("designer")).is_err());
+
+    // Valid reveal succeeds
+    client.reveal_bid(&id, &bidder, &20_0000000, &nonce, &role);
+    // Duplicate reveal fails
+    assert!(client.try_reveal_bid(&id, &bidder, &20_0000000, &nonce, &role).is_err());
+
+    // Late reveal at exact reveal_deadline fails
+    env.ledger().with_mut(|li| li.timestamp = 3_000);
+    assert!(client.try_reveal_bid(&id, &stranger, &20_0000000, &nonce, &role).is_err());
+}
+
+#[test]
+fn rejects_empty_commitment_reinit_vk_and_i128_boundary_budgets() {
+    let (env, client, _admin, token_addr, _token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let bidder = Address::generate(&env);
+    token_admin.mint(&poster, &100_0000000);
+
+    // Budget boundaries: > u64::MAX, i128::MAX, i128::MIN, -1, 0
+    assert!(client.try_create_auction(&poster, &token_addr, &((u64::MAX as i128) + 1), &2_000, &3_000, &hash(&env, 40)).is_err());
+    assert!(client.try_create_auction(&poster, &token_addr, &i128::MAX, &2_000, &3_000, &hash(&env, 40)).is_err());
+    assert!(client.try_create_auction(&poster, &token_addr, &i128::MIN, &2_000, &3_000, &hash(&env, 40)).is_err());
+    assert!(client.try_create_auction(&poster, &token_addr, &-1, &2_000, &3_000, &hash(&env, 40)).is_err());
+    assert!(client.try_create_auction(&poster, &token_addr, &0, &2_000, &3_000, &hash(&env, 40)).is_err());
+
+    // set_vk cannot overwrite constructor-initialized verifying key
+    let existing_vk = client.get_vk();
+    assert!(client.try_set_vk(&existing_vk).is_err());
+
+    // Empty all-zero commitment rejected before proof verification
+    let id = client.create_auction(&poster, &token_addr, &50_0000000, &2_000, &3_000, &hash(&env, 41));
+    let zero_proof = Groth16Proof {
+        a: BytesN::from_array(&env, &[0u8; 64]),
+        b: BytesN::from_array(&env, &[0u8; 128]),
+        c: BytesN::from_array(&env, &[0u8; 64]),
+    };
+    assert!(client
+        .try_submit_sealed_bid(
+            &id,
+            &bidder,
+            &BytesN::from_array(&env, &[0u8; 32]),
+            &Bytes::from_slice(&env, b"enc"),
+            &hash(&env, 1),
+            &hash(&env, 2),
+            &zero_proof,
+            &symbol_short!("coder"),
+        )
+        .is_err());
+}
+
+#[test]
+fn rejects_unauthorized_calls_without_auth() {
+    // Env WITHOUT mock_all_auths(): require_auth() must reject unauthenticated calls
+    let env = Env::default();
+    env.ledger().with_mut(|li| {
+        li.timestamp = 1_000;
+        li.sequence_number = 100;
+    });
+    let admin = Address::generate(&env);
+    let sac = env.register_stellar_asset_contract_v2(admin);
+    let token_addr = sac.address();
+    let contract_id = env.register(AgentVault, ());
+    let client = AgentVaultClient::new(&env, &contract_id);
+
+    let poster = Address::generate(&env);
+    let bidder = Address::generate(&env);
+    let zero_proof = Groth16Proof {
+        a: BytesN::from_array(&env, &[0u8; 64]),
+        b: BytesN::from_array(&env, &[0u8; 128]),
+        c: BytesN::from_array(&env, &[0u8; 64]),
+    };
+
+    assert!(client
+        .try_create_auction(&poster, &token_addr, &50_0000000, &2_000, &3_000, &hash(&env, 42))
+        .is_err());
+    assert!(client
+        .try_submit_sealed_bid(
+            &1,
+            &bidder,
+            &hash(&env, 42),
+            &Bytes::from_slice(&env, b"enc"),
+            &hash(&env, 1),
+            &hash(&env, 2),
+            &zero_proof,
+            &symbol_short!("coder"),
+        )
+        .is_err());
+    assert!(client
+        .try_reveal_bid(&1, &bidder, &10_0000000, &salt(&env, 42), &symbol_short!("coder"))
+        .is_err());
+}
+
+#[test]
+fn verify_bid_proof_rejects_zero_and_corrupted_g1_g2_bytes() {
+    let (env, client, _admin, token_addr, _token, token_admin) = setup();
+    let poster = Address::generate(&env);
+    let bidder = Address::generate(&env);
+    let budget = 50_0000000i128;
+    token_admin.mint(&poster, &budget);
+    let id = client.create_auction(&poster, &token_addr, &budget, &2_000, &3_000, &hash(&env, 43));
+
+    let role = symbol_short!("coder");
+    let nonce = salt(&env, 43);
+    let proven = prove_bid(&env, id, budget, &bidder, "coder", 15_0000000, &nonce);
+    let binding = client.compute_bidder_hash(&bidder, &role);
+
+    // Baseline valid proof
+    assert!(client.verify_bid_proof(&proven.proof, &proven.commitment, &id, &budget, &binding));
+
+    // All-zero proof bytes
+    let zero_proof = Groth16Proof {
+        a: BytesN::from_array(&env, &[0u8; 64]),
+        b: BytesN::from_array(&env, &[0u8; 128]),
+        c: BytesN::from_array(&env, &[0u8; 64]),
+    };
+    assert!(!client.verify_bid_proof(&zero_proof, &proven.commitment, &id, &budget, &binding));
+
+    // Flip byte in G2 point b (off-curve point triggers BN254 host Crypto/InvalidInput trap or returns false)
+    let mut b_bytes = proven.proof.b.to_array();
+    b_bytes[17] ^= 0x01;
+    let bad_b = Groth16Proof {
+        a: proven.proof.a.clone(),
+        b: BytesN::from_array(&env, &b_bytes),
+        c: proven.proof.c.clone(),
+    };
+    assert_ne!(
+        client.try_verify_bid_proof(&bad_b, &proven.commitment, &id, &budget, &binding),
+        Ok(Ok(true))
+    );
+
+    // Flip byte in G1 point c (off-curve point triggers BN254 host Crypto/InvalidInput trap or returns false)
+    let mut c_bytes = proven.proof.c.to_array();
+    c_bytes[31] ^= 0x01;
+    let bad_c = Groth16Proof {
+        a: proven.proof.a.clone(),
+        b: proven.proof.b.clone(),
+        c: BytesN::from_array(&env, &c_bytes),
+    };
+    assert_ne!(
+        client.try_verify_bid_proof(&bad_c, &proven.commitment, &id, &budget, &binding),
+        Ok(Ok(true))
+    );
+
+    // Mismatched bidder_hash
+    let wrong_binding = client.compute_bidder_hash(&bidder, &symbol_short!("designer"));
+    assert!(!client.verify_bid_proof(&proven.proof, &proven.commitment, &id, &budget, &wrong_binding));
+}

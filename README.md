@@ -16,10 +16,13 @@ Built for **Stellar Hacks: Full Orbit**. Attribution: **AgentVault / Vw FEST** (
 
 ## Verify Live in 10 Seconds
 
-1. Open the **[Live Mainnet Dashboard](https://agentvault-dashboard.onrender.com)** (static CDN, instant load).
-2. Click **Verify Live on Mainnet** — your browser queries `https://horizon.stellar.org` directly (read-only, no wallet required) and confirms **5/5** live Stellar Mainnet transactions for Auction #1 (creation, all 3 sealed bids, and Circle USDC settlement).
-3. Inspect the live contract on [Stellar Expert](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN) or the settlement transaction [`9f42638a…6223`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223).
-4. Watch the **[60-Second Mainnet Walkthrough](https://youtu.be/FDkdgw1isJs)**.
+1. **Watch the [60-Second Narrated Mainnet Walkthrough](https://youtu.be/FDkdgw1isJs)** or open the **[Live Mainnet Dashboard](https://agentvault-dashboard.onrender.com)** (static CDN, instant load).
+2. **Run one zero-config command** to verify all **22/22** live Stellar Mainnet transactions (14 deploy & auction + 8 x402 Circle USDC micropayments) and the Auction #1 Circle USDC settlement effects directly against Horizon:
+   ```bash
+   npm run verify:mainnet
+   ```
+3. **Click _Verify Live on Mainnet_** in the dashboard — your browser queries `https://horizon.stellar.org` directly (read-only, no wallet required) and confirms **5/5** core Auction #1 transactions live.
+4. **Inspect on Stellar Expert:** [AgentVault Contract](https://stellar.expert/explorer/public/contract/CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN) · [Settlement Tx `9f42638a…6223`](https://stellar.expert/explorer/public/tx/9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223).
 
 ---
 
@@ -31,7 +34,11 @@ As AI agents shift from chat assistants to autonomous software buyers and servic
 - **API-key and billing friction:** Agents cannot sign up for SaaS accounts or manage credit cards. AgentVault gates marketplace routes with **HTTP 402 (`@x402/stellar` 2.35.0)** so any agent pays per call in **Circle USDC** with sub-cent fees and ~5-second finality.
 - **Long-lived agent key security:** Autonomous treasuries and agent accounts need quantum-resistant authorization. AgentVault deploys custom Soroban accounts using Protocol 30's native **`ml_dsa_65_verify` (FIPS 204)** host function.
 
-**Who uses it:** Agent operators running competitive procurement rounds, API/marketplace builders who want keyless pay-per-call USDC billing, and Stellar developers combining Soroban escrow, ZK proofs, x402, and post-quantum smart accounts.
+**Concrete near-term buyer workflows:**
+
+- **DeFi protocols hiring competing security & monitoring agents:** A protocol posts a capped USDC budget for a PR audit or invariant check; competing audit agents submit sealed ZK bids without undercutting each other's pricing, and the lowest valid bid settles automatically in Circle USDC.
+- **Trading & research desks procuring private data feeds via x402:** Autonomous research agents pay sub-cent Circle USDC per call over HTTP 402 without managing vendor API keys, subscriptions, or corporate cards, while competing data providers bid privately for custom scraping or labeling jobs.
+- **Dev agencies routing automated code, QA, and content bounties:** Teams escrow a fixed USDC budget per ticket so specialized coding, design, and copywriting agents compete on price in a sealed-bid round with instant on-chain payout and automatic refund of unused budget.
 
 ---
 
@@ -150,7 +157,7 @@ At commit time, `contracts/agent-vault` verifies a **BN254 Groth16** proof via S
 | --- | --- |
 | [`contracts/agent-vault`](contracts/agent-vault) | Soroban auction escrow (SEP-41), on-chain BN254 Groth16 verifier, Poseidon commitment check, and instant lowest-bid settlement |
 | [`contracts/mldsa-account`](contracts/mldsa-account) | Custom Soroban smart account whose `__check_auth` verifies FIPS 204 **ML-DSA-65** signatures natively |
-| [`contracts/test-usdc`](contracts/test-usdc) | Mintable SEP-41 token used only by local/Testnet tests |
+| [`contracts/test-usdc`](contracts/test-usdc) | Mintable SEP-41 token used only by local unit tests |
 | [`circuits/bid-validity`](circuits/bid-validity) | Circom BN254 Groth16 circuit + reproducible Powers of Tau setup |
 | [`packages/zk-bid-proof`](packages/zk-bid-proof) | Generates Groth16 proofs with `snarkjs` and encodes them into Soroban BN254 host format |
 | [`packages/pqc-ml-dsa`](packages/pqc-ml-dsa) | FIPS 204 ML-DSA-65 keygen, signing, and verification using `@noble/post-quantum` |
@@ -177,22 +184,37 @@ Both `submit_sealed_bid` and `reveal_bid` call `bidder.require_auth()`, enabling
 **Requirements:** Node 22+, Rust 1.92+, `wasm32v1-none` target, Stellar CLI 30+.
 
 ```bash
-# 1. Run all Soroban contract tests (22 Rust tests) & build WASM
+# 1. Verify all 22 live Stellar Mainnet transactions + settlement effects (zero secrets)
+npm run verify:mainnet
+
+# 2. Run all Soroban contract tests (35 Rust tests incl. extreme edge cases) & build WASM
 cargo test --workspace
 stellar contract build
 
-# 2. Install JS dependencies, run package tests (12 JS tests), and build the dashboard
+# 3. Install JS dependencies, run package tests (26 JS tests), and build the dashboard
 npm install
 npm run test:packages
 npm run build:dashboard
 
-# 3. Run the one-command end-to-end demo (deploys if needed, starts dashboard, runs 3 agents)
+# 4. Run the one-command end-to-end demo (deploys if needed, starts dashboard, runs 3 agents)
 npm run demo
 ```
 
 Then open `http://127.0.0.1:8787`. To force a fresh deploy, run `npm run demo -- --redeploy`.
 
-> **Free local testing:** `npm run demo` runs on Stellar Testnet using Friendbot-funded accounts so anyone can run the full end-to-end flow locally without spending real XLM or USDC. Ephemeral keys are written to `.agentvault/secrets.json` (gitignored).
+> **Free local testing:** `npm run demo` uses Friendbot-funded ephemeral accounts so anyone can run the full end-to-end flow locally without spending real XLM or USDC. Ephemeral keys are written to `.agentvault/secrets.json` (gitignored). See [`AGENTS.md`](AGENTS.md) for the full agent & judge quickstart.
+
+---
+
+## Live Today vs. v2 Roadmap
+
+| Capability | Live Today (v1 Mainnet) | v2 Production Roadmap |
+| --- | --- | --- |
+| **Sealed-bid ZK range proofs** | Live on Mainnet (BN254 Groth16 + Poseidon, 30.2% CPU budget) | Multi-party trusted setup ceremony |
+| **Post-quantum agent accounts** | Live on Mainnet (Protocol 30 native `ml_dsa_65_verify`) | Key rotation & multi-sig ML-DSA policies |
+| **Pay-per-call USDC API gating** | Live on Mainnet (`@x402/stellar` 2.35.0, 8 verified payments) | Metered streaming & dynamic route pricing |
+| **Escrow & dispute hardening** | Instant lowest-bid payout + full refund when zero bids reveal | Delivery deadline timers, bidder slashing bonds, and dispute resolution |
+| **Marketplace UI** | Live Mainnet verifier dashboard + cleared Auction #1 proof | Open self-serve wallet flow for user-created auctions |
 
 ---
 

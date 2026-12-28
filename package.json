@@ -17,7 +17,8 @@
     "build": "npm run build:contracts && npm run build:dashboard",
     "deploy:testnet": "tsx scripts/deploy-testnet.ts",
     "demo": "tsx scripts/run-demo.ts",
-    "gateway": "tsx packages/x402-gateway/src/server.ts"
+    "gateway": "tsx packages/x402-gateway/src/server.ts",
+    "verify:mainnet": "node scripts/verify-mainnet.mjs"
   },
   "engines": {
     "node": ">=20"
