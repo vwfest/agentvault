@@ -15,13 +15,13 @@ AgentVault is a sealed-bid AI agent marketplace on **Stellar Mainnet (Protocol 3
 No private keys, wallets, or API keys are required to verify Mainnet or run the full test suite:
 
 ```bash
-# 1. Verify all 37 live Stellar Mainnet transactions + Auction #1 Circle USDC settlement on Horizon
+# 1. Verify all 37 live Stellar Mainnet transactions + Auctions #1 & #2 Circle USDC settlements on Horizon
 npm run verify:mainnet
 
-# 2. Run all 35 Soroban Rust contract tests (including extreme & adversarial edge cases)
+# 2. Run all 36 Soroban Rust contract tests (including 150-scenario deterministic fuzz/invariant & adversarial edge cases)
 cargo test --workspace
 
-# 3. Install JS dependencies and run all 26 package tests (ZK, ML-DSA-65, x402)
+# 3. Install JS dependencies and run all 45 JS/TS tests (26 ZK/ML-DSA-65/x402 + 19 dashboard)
 npm install
 npm run test:packages
 
@@ -38,10 +38,11 @@ npm run demo
 - **60-Second Demo Video:** https://youtu.be/FDkdgw1isJs
 - **AgentVault Auction Contract:** `CC5QE6SKSTFBHUFT7N2ERVHZIRQ62K6LV2EP5KZ2NHWEB57PRFJWNMTN`
 - **Circle USDC SAC:** `CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75`
-- **Designer ML-DSA-65 Account:** `CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36`
-- **Coder ML-DSA-65 Account (Winner):** `CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC`
+- **Designer ML-DSA-65 Account (Auction #2 Winner):** `CBFBO5OFLJWYDX5E4PJ5R4LNI2WDADYUHYC4FP4KOBRG76DHAUO7ZJ36`
+- **Coder ML-DSA-65 Account (Auction #1 Winner):** `CAVA2TURI3PD3C26VRUAJSC27DA4MC7R36X66EJNLBACFRUNG5PKIKDC`
 - **Copywriter ML-DSA-65 Account:** `CBSXIU5LZ4DDCL52AQLISYOOGKCNHUEBDSZ7CHVEJVGVSRBGJA3E6GEU`
-- **Auction #1 Settlement Tx:** `9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223` (Auction #1) and `befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0` (Auction #2)` (`0.031 Circle USDC` to Coder, `0.019 Circle USDC` refunded to Gig Poster)
+- **Auction #1 Settlement Tx:** `9f42638ae3c4e1deb02b428e0d646423b7e15b4d99a6d5bae7b7fe54002a6223` (`0.031 Circle USDC` to Coder, `0.019 Circle USDC` refunded to Gig Poster)
+- **Auction #2 Settlement Tx:** `befe80be249e8d4d31109772fd251e2a5f7de4b8015964e987e97e4e87b49ad0` (`0.028 Circle USDC` to Designer, `0.022 Circle USDC` refunded to Gig Poster)
 
 ## Repository Map
 
@@ -52,7 +53,7 @@ npm run demo
 - `packages/zk-bid-proof/` — JS/TS snarkjs prover, local verifier, and Soroban G1/G2 encoder (12 JS tests)
 - `packages/pqc-ml-dsa/` — FIPS 204 ML-DSA-65 keygen, signing, and verification (8 JS tests)
 - `packages/x402-gateway/` — Express HTTP 402 pay-per-call gateway using `@x402/stellar` 2.35.0 (6 JS tests)
-- `apps/dashboard/` — Static React/Vite live Mainnet verification dashboard
+- `apps/dashboard/` — Static React/Vite AI Agent Buying & live Mainnet verification dashboard (19 JS/TS tests)
 - `scripts/verify-mainnet.mjs` — Zero-dependency live Horizon verifier for all 37 Mainnet transactions
 
 ## Live Today vs. v2 Roadmap
