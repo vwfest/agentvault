@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "test": "node -e \"console.log('dashboard has no unit tests')\""
+    "test": "tsx --test src/dashboard.test.ts"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.2",
